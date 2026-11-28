@@ -92,7 +92,7 @@ public class ControlService extends Service {
     // ---------- pętla sieciowa (subskrypcja ntfy) ----------
 
     private void networkLoop() {
-        publish(base + "-res", "{\"event\":\"online\"}");
+        new Thread(() -> publish(base + "-res", "{\"event\":\"online\"}")).start();
         setEvent("Połączono. Oczekiwanie na polecenia.");
         updateNotification("Sesja aktywna — oczekiwanie na polecenia");
         while (alive) {
@@ -327,51 +327,65 @@ public class ControlService extends Service {
         }).start();
     }
 
+    /** Publikuje tekst na temat; ponawia przy 429/błędzie (współdzielone IP operatora). */
     private void publish(String topic, String body) {
-        HttpURLConnection c = null;
-        try {
-            URL u = new URL(NTFY + topic);
-            c = (HttpURLConnection) u.openConnection();
-            c.setRequestMethod("POST");
-            c.setDoOutput(true);
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(15000);
-            byte[] data = body.getBytes("UTF-8");
-            OutputStream os = c.getOutputStream();
-            os.write(data); os.flush(); os.close();
-            c.getResponseCode();
-        } catch (Exception ignored) {
-        } finally {
-            if (c != null) try { c.disconnect(); } catch (Exception ignored) { }
+        byte[] data;
+        try { data = body.getBytes("UTF-8"); } catch (Exception e) { return; }
+        for (int attempt = 0; attempt < 6; attempt++) {
+            HttpURLConnection c = null;
+            try {
+                URL u = new URL(NTFY + topic);
+                c = (HttpURLConnection) u.openConnection();
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(15000);
+                OutputStream os = c.getOutputStream();
+                os.write(data); os.flush(); os.close();
+                int code = c.getResponseCode();
+                if (code == 200) return;
+                if (code != 429 && code < 500) return; // błąd nie do ponowienia
+            } catch (Exception ignored) {
+            } finally {
+                if (c != null) try { c.disconnect(); } catch (Exception ignored) { }
+            }
+            try { Thread.sleep((attempt + 1) * 4000L); } catch (InterruptedException e) { return; }
         }
     }
 
-    /** Wysyła plik jako załącznik ntfy i zwraca jego adres URL. */
+    /** Wysyła plik jako załącznik ntfy i zwraca jego adres URL; ponawia przy 429/błędzie. */
     private String uploadAttachment(String topic, byte[] data, String filename) {
-        HttpURLConnection c = null;
-        try {
-            URL u = new URL(NTFY + topic);
-            c = (HttpURLConnection) u.openConnection();
-            c.setRequestMethod("PUT");
-            c.setDoOutput(true);
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(30000);
-            c.setRequestProperty("Filename", filename);
-            OutputStream os = c.getOutputStream();
-            os.write(data); os.flush(); os.close();
-            InputStream in = c.getInputStream();
-            BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"));
-            StringBuilder sb = new StringBuilder();
-            String l;
-            while ((l = br.readLine()) != null) sb.append(l);
-            JSONObject resp = new JSONObject(sb.toString());
-            JSONObject att = resp.optJSONObject("attachment");
-            return att != null ? att.optString("url", null) : null;
-        } catch (Exception e) {
-            return null;
-        } finally {
-            if (c != null) try { c.disconnect(); } catch (Exception ignored) { }
+        for (int attempt = 0; attempt < 6; attempt++) {
+            HttpURLConnection c = null;
+            try {
+                URL u = new URL(NTFY + topic);
+                c = (HttpURLConnection) u.openConnection();
+                c.setRequestMethod("PUT");
+                c.setDoOutput(true);
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                c.setRequestProperty("Filename", filename);
+                OutputStream os = c.getOutputStream();
+                os.write(data); os.flush(); os.close();
+                int code = c.getResponseCode();
+                if (code == 200) {
+                    InputStream in = c.getInputStream();
+                    BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+                    StringBuilder sb = new StringBuilder();
+                    String l;
+                    while ((l = br.readLine()) != null) sb.append(l);
+                    JSONObject resp = new JSONObject(sb.toString());
+                    JSONObject att = resp.optJSONObject("attachment");
+                    return att != null ? att.optString("url", null) : null;
+                }
+                if (code != 429 && code < 500) return null;
+            } catch (Exception ignored) {
+            } finally {
+                if (c != null) try { c.disconnect(); } catch (Exception ignored) { }
+            }
+            try { Thread.sleep((attempt + 1) * 4000L); } catch (InterruptedException e) { return null; }
         }
+        return null;
     }
 
     // ---------- powiadomienie / stan ----------
