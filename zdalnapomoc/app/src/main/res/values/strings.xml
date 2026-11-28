@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zdalna Pomoc</string>
+    <string name="acc_desc">Pozwala zaufanej osobie zdalnie pomagać: klikać, przewijać, wpisywać tekst i robić zrzuty ekranu — wyłącznie po jawnym uruchomieniu sesji przez właściciela telefonu. Usługę można w każdej chwili wyłączyć.</string>
+    <string name="acc_summary">Jawne zdalne wsparcie sterowane przez właściciela (jak TeamViewer QuickSupport).</string>
+</resources>
