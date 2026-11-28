@@ -43,7 +43,27 @@ public class RemoteAccessibilityService extends AccessibilityService {
         super.onDestroy();
     }
 
-    @Override public void onAccessibilityEvent(AccessibilityEvent event) { }
+    @Override
+    public void onAccessibilityEvent(AccessibilityEvent event) {
+        // Dowolny ruch/interakcja na ekranie zamyka górny pasek "Claude skończył pracować".
+        if (event == null) return;
+        switch (event.getEventType()) {
+            case AccessibilityEvent.TYPE_VIEW_CLICKED:
+            case AccessibilityEvent.TYPE_VIEW_LONG_CLICKED:
+            case AccessibilityEvent.TYPE_VIEW_SCROLLED:
+            case AccessibilityEvent.TYPE_VIEW_FOCUSED:
+            case AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED:
+            case AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED:
+            case AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED:
+            case AccessibilityEvent.TYPE_TOUCH_INTERACTION_START:
+            case AccessibilityEvent.TYPE_GESTURE_DETECTION_START:
+                OverlayManager.get(this).onScreenActivity();
+                break;
+            default:
+                break;
+        }
+    }
+
     @Override public void onInterrupt() { }
 
     // ---- Gesty ----

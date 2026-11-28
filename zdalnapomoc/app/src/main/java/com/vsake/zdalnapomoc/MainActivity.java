@@ -32,7 +32,7 @@ import android.app.Activity;
 public class MainActivity extends Activity {
 
     private final Handler h = new Handler(Looper.getMainLooper());
-    private TextView status, accState, codeView;
+    private TextView status, accState, codeView, overlayState;
     private Store store;
     private Runnable ticker;
 
@@ -90,7 +90,20 @@ public class MainActivity extends Activity {
         addBtn(root, "Otwórz ustawienia dostępności", v ->
             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
 
-        addHeader(root, "3. Sesja");
+        addHeader(root, "3. Wyświetlanie nad aplikacjami (napisy/obrazki)");
+        addPara(root, "Pozwala pokazywać na Twoim ekranie tekst, obrazki oraz pasek " +
+            "„✓ Claude skończył pracować”. Bez tego sterowanie nadal działa.");
+        overlayState = new TextView(this);
+        overlayState.setPadding(0, dp(4), 0, dp(8));
+        root.addView(overlayState);
+        addBtn(root, "Zezwól na wyświetlanie nad aplikacjami", v -> {
+            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    android.net.Uri.parse("package:" + getPackageName()));
+            try { startActivity(i); }
+            catch (Exception e) { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); }
+        });
+
+        addHeader(root, "4. Sesja");
         addBtn(root, "▶ Uruchom sesję", v -> {
             if (!isAccessibilityOn()) { toast("Najpierw włącz usługę dostępności"); return; }
             Intent i = new Intent(this, ControlService.class);
@@ -132,6 +145,10 @@ public class MainActivity extends Activity {
         accState.setText(acc ? "✓ Usługa dostępności: WŁĄCZONA"
                              : "✗ Usługa dostępności: wyłączona");
         accState.setTextColor(acc ? Color.parseColor("#1B7F2E") : Color.parseColor("#B00020"));
+        boolean ov = Settings.canDrawOverlays(this);
+        overlayState.setText(ov ? "✓ Wyświetlanie nad aplikacjami: WŁĄCZONE"
+                               : "✗ Wyświetlanie nad aplikacjami: wyłączone");
+        overlayState.setTextColor(ov ? Color.parseColor("#1B7F2E") : Color.parseColor("#B00020"));
         String st = ControlService.running
                 ? "● Sesja AKTYWNA\n" + ControlService.lastEvent
                 : "○ Sesja nieaktywna";

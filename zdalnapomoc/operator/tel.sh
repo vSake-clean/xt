@@ -18,6 +18,11 @@
 #   ./tel.sh launch pakiet_lub_nazwa     # uruchom aplikację
 #   ./tel.sh apps                         # lista aplikacji (JSON)
 #   ./tel.sh dump                         # widoczne elementy z REALNYMI współrzędnymi (JSON)
+#   ./tel.sh done ["tekst"]              # górny pasek "Claude skończył pracować" (znika przy dotknięciu/ruchu)
+#   ./tel.sh banner "tekst"             # dowolny górny pasek
+#   ./tel.sh show "tekst" [SEKUNDY]      # panel z tekstem na środku (dotknij, by zamknąć)
+#   ./tel.sh image URL [SEKUNDY]         # obraz spod URL na środku ekranu
+#   ./tel.sh clearoverlay                 # usuń nakładki
 #   ./tel.sh raw '{"cmd":"tap","x":1,"y":2}'   # dowolne polecenie (token dodawany automatycznie)
 #
 # WAŻNE o współrzędnych:
@@ -81,6 +86,11 @@ case "$cmd" in
   launch)    _cmd "\"cmd\":\"launch\",\"pkg\":$(_json_escape "$1")" ; sleep 3; _res ;;
   apps)      _cmd '"cmd":"apps"'; sleep 3; _res 30s 2 ;;
   dump)      _cmd '"cmd":"dump"'; sleep 3; _res 30s 2 ;;
+  done)      _cmd "\"cmd\":\"done\"$([ -n "${1:-}" ] && printf ',"value":%s' "$(_json_escape "$1")")" ;;
+  banner)    _cmd "\"cmd\":\"banner\",\"value\":$(_json_escape "$1")" ;;
+  show)      _cmd "\"cmd\":\"show\",\"value\":$(_json_escape "$1")${2:+,\"secs\":$2}" ;;
+  image)     _cmd "\"cmd\":\"image\",\"url\":$(_json_escape "$1")${2:+,\"secs\":$2}" ; sleep 3; _res ;;
+  clearoverlay) _cmd '"cmd":"clearoverlay"' ;;
   raw)       _cmd "$(printf '%s' "$1" | sed -E 's/^\{//; s/\}$//')" ; sleep 2; _res ;;
   res)       _res "${1:-60s}" "${2:-5}" ;;
   *) grep -E '^#( |$)' "$0" | sed 's/^# \{0,1\}//' ;;

@@ -42,7 +42,15 @@ Każde polecenie to jeden obiekt JSON z polem `token` i `cmd`:
 | `apps`       | —                                      | lista uruchamialnych aplikacji → `-res`    |
 | `dump`       | —                                      | zrzut widocznych elementów (tekst+pozycje) → `-res` |
 | `screenshot` | —                                      | zrzut ekranu (JPEG) → załącznik na `-img`  |
+| `done`       | `value` (opcj.)                        | górny pasek „✓ Claude skończył pracować" — znika przy dotknięciu/ruchu ekranu |
+| `banner`     | `value`                                | dowolny górny pasek                        |
+| `show`       | `value`, `secs`(opcj.)                 | panel z tekstem na środku (dotknij=zamknij)|
+| `image`      | `url`, `secs`(opcj.)                   | obraz spod URL na środku ekranu            |
+| `clearoverlay`| —                                     | usuń nakładki                              |
 | `ping`       | —                                      | test łączności                             |
+
+Polecenia nakładek (`done`, `banner`, `show`, `image`) wymagają uprawnienia
+„Wyświetlanie nad innymi aplikacjami".
 
 Wyniki wracają na `<temat>-res` jako JSON (`{"ok":true,...}`). Duże wyniki (`dump`,
 `apps`) i zrzuty ekranu wysyłane są jako **załączniki ntfy**; w wyniku jest pole `url`.

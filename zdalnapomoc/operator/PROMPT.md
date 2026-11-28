@@ -41,9 +41,17 @@ Typowy schemat „otwórz aplikację i coś wyszukaj":
 `./tel.sh launch <nazwa>` → zrzut → dotknij pola/lupy (`tap` wg `dump`) →
 `./tel.sh text "fraza"` → `./tel.sh enter` → zrzut → relacja dla mnie.
 
-Po każdym zadaniu napisz mi krótko, co widać na ekranie i jaki jest wynik, i czekaj
-na moją kolejną instrukcję. Sesję kończę ja — gdy napiszę „koniec", przestań wysyłać
-polecenia (dostęp i tak odbieram, zatrzymując sesję w aplikacji lub generując nowy kod).
+Możesz też pokazywać mi rzeczy bezpośrednio na ekranie telefonu:
+`./tel.sh show "tekst"` (panel na środku), `./tel.sh image URL` (obraz), a przede
+wszystkim **po KAŻDYM skończonym zadaniu uruchom `./tel.sh done`** — na górze mojego
+ekranu pojawi się pasek „✓ Claude skończył pracować", który sam zniknie, gdy dotknę
+ekranu lub cokolwiek się na nim poruszy. (Nakładki wymagają uprawnienia „Wyświetlanie
+nad aplikacjami"; jeśli zwróci `overlay_permission`, powiedz mi, żebym je włączył.)
+
+Po każdym zadaniu napisz mi krótko, co widać na ekranie i jaki jest wynik, uruchom
+`./tel.sh done` i czekaj na moją kolejną instrukcję. Sesję kończę ja — gdy napiszę
+„koniec", przestań wysyłać polecenia (dostęp i tak odbieram, zatrzymując sesję
+w aplikacji lub generując nowy kod).
 
 Pierwsze zadanie: _(wpisz tutaj, np. „otwórz YouTube i włącz najnowszy film MrBeast na pełnym ekranie")_.
 

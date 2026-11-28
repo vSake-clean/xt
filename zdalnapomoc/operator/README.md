@@ -44,7 +44,18 @@ zrzut → decyzja → polecenie → zrzut.
 | `./tel.sh launch pakiet_lub_nazwa` | uruchom aplikację |
 | `./tel.sh apps` | lista aplikacji (JSON) |
 | `./tel.sh dump` | widoczne elementy z **realnymi** współrzędnymi (JSON) |
+| `./tel.sh done ["tekst"]` | **górny pasek „✓ Claude skończył pracować"** — znika przy dotknięciu ekranu lub jakimkolwiek ruchu na nim (uruchamiaj po każdym skończonym zadaniu) |
+| `./tel.sh banner "tekst"` | dowolny górny pasek (jak wyżej, własny tekst) |
+| `./tel.sh show "tekst" [sek]` | panel z tekstem na środku ekranu (dotknij, by zamknąć) |
+| `./tel.sh image URL [sek]` | wyświetl obraz spod URL na środku ekranu |
+| `./tel.sh clearoverlay` | usuń nakładki |
 | `./tel.sh raw '{"cmd":...}'` | dowolne polecenie |
+
+**Nakładki (`done`, `banner`, `show`, `image`)** wymagają na telefonie uprawnienia
+„Wyświetlanie nad innymi aplikacjami" (ekran 3 w aplikacji). Bez niego zwracają
+`{"ok":false,"err":"overlay_permission"}`. Obraz do `image` musi być pod publicznym
+URL (np. załącznik ntfy: wrzuć plik `curl -T plik.png -H "Filename: a.png" https://ntfy.sh/<temat>-img`
+i użyj zwróconego `attachment.url`).
 
 ## KLUCZOWE: współrzędne
 
@@ -66,5 +77,8 @@ zrzut → decyzja → polecenie → zrzut.
 - Publiczne IP kontenera bywa ograniczane przez ntfy (HTTP 429). `tel.sh` sam ponawia
   z odczekaniem — po prostu rozkładaj polecenia w czasie.
 - Pola wyszukiwania: `launch` aplikacji → dotknij lupy → `text "fraza"` → `enter`.
+- **Po każdym skończonym zadaniu** uruchom `./tel.sh done` — na górze ekranu
+  właściciela pojawi się pasek „✓ Claude skończył pracować", który sam zniknie,
+  gdy właściciel dotknie ekranu lub cokolwiek się na nim poruszy.
 - Kończ, gdy właściciel powie. On może też zatrzymać sesję przyciskiem w powiadomieniu
   lub wygenerować „Nowy kod" (unieważnia stary).

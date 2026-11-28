@@ -182,6 +182,26 @@ public class ControlService extends Service {
                     doScreenshot(acc); break;
                 case "ping":
                     reply("{\"ok\":true,\"pong\":true}"); break;
+                case "done":
+                    if (!canOverlay()) { reply("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
+                    OverlayManager.get(this).showBanner(
+                            cmd.optString("value", "✓ Claude skończył pracować"));
+                    setEvent("Pokazano pasek: koniec pracy");
+                    replyOk(name); break;
+                case "banner":
+                    if (!canOverlay()) { reply("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
+                    OverlayManager.get(this).showBanner(cmd.optString("value", ""));
+                    replyOk(name); break;
+                case "show":
+                    if (!canOverlay()) { reply("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
+                    OverlayManager.get(this).showText(cmd.optString("value", ""),
+                            cmd.optInt("secs", 0));
+                    replyOk(name); break;
+                case "image":
+                    if (!canOverlay()) { reply("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
+                    showImage(cmd.optString("url", ""), cmd.optInt("secs", 0)); break;
+                case "clearoverlay":
+                    OverlayManager.get(this).clearAll(); replyOk(name); break;
                 default:
                     reply("{\"ok\":false,\"err\":\"unknown_cmd\"}");
             }
@@ -246,6 +266,36 @@ public class ControlService extends Service {
                 }
             }).start();
         });
+    }
+
+    private boolean canOverlay() {
+        return android.provider.Settings.canDrawOverlays(this);
+    }
+
+    /** Pobiera obraz spod URL i pokazuje go jako nakładkę na środku ekranu. */
+    private void showImage(String url, int secs) {
+        if (url == null || url.isEmpty()) { reply("{\"ok\":false,\"err\":\"no_url\"}"); return; }
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                InputStream in = c.getInputStream();
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+                byte[] data = bos.toByteArray();
+                Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length);
+                if (bmp == null) { reply("{\"ok\":false,\"err\":\"decode_failed\"}"); return; }
+                OverlayManager.get(this).showImage(bmp, secs);
+                reply("{\"ok\":true,\"cmd\":\"image\"}");
+                setEvent("Pokazano obraz na ekranie");
+            } catch (Exception e) {
+                reply("{\"ok\":false,\"err\":\"image_download_failed\"}");
+            } finally {
+                if (c != null) try { c.disconnect(); } catch (Exception ignored) { }
+            }
+        }).start();
     }
 
     private Bitmap scale(Bitmap src, int maxDim) {
