@@ -63,6 +63,13 @@ curl -d "{\"token\":\"$TK\",\"cmd\":\"text\",\"value\":\"pogoda\"}" https://ntfy
 curl -d "{\"token\":\"$TK\",\"cmd\":\"enter\"}" https://ntfy.sh/$B-cmd
 ```
 
+## Sterowanie z innej sesji cloud
+
+Folder [`operator/`](operator/) zawiera skrypt `tel.sh`, instrukcję i gotowy prompt,
+dzięki którym inna sesja Claude w chmurze może — po podaniu kodu sesji — przejąć
+sterowanie telefonem. Zobacz [`operator/README.md`](operator/README.md) i
+[`operator/PROMPT.md`](operator/PROMPT.md).
+
 ## Prywatność i bezpieczeństwo
 
 - Tematy ntfy.sh są publiczne — **kod sesji i token to Twój sekret**. Udostępnij go
