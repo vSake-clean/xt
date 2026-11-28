@@ -69,6 +69,7 @@ public class RemoteAccessibilityService extends AccessibilityService {
     // ---- Gesty ----
 
     public void tap(float x, float y) {
+        OverlayManager.get(this).showTap(x, y, labelAt(x, y), false);
         Path p = new Path();
         p.moveTo(x, y);
         GestureDescription g = new GestureDescription.Builder()
@@ -78,6 +79,7 @@ public class RemoteAccessibilityService extends AccessibilityService {
     }
 
     public void longPress(float x, float y) {
+        OverlayManager.get(this).showTap(x, y, labelAt(x, y), true);
         Path p = new Path();
         p.moveTo(x, y);
         GestureDescription g = new GestureDescription.Builder()
@@ -88,6 +90,7 @@ public class RemoteAccessibilityService extends AccessibilityService {
 
     public void swipe(float x1, float y1, float x2, float y2, long dur) {
         if (dur <= 0) dur = 300;
+        OverlayManager.get(this).showSwipe(x1, y1, x2, y2);
         Path p = new Path();
         p.moveTo(x1, y1);
         p.lineTo(x2, y2);
@@ -95,6 +98,36 @@ public class RemoteAccessibilityService extends AccessibilityService {
                 .addStroke(new GestureDescription.StrokeDescription(p, 0, dur))
                 .build();
         dispatchGesture(g, null, null);
+    }
+
+    /** Zwraca tekst/opis elementu znajdującego się pod punktem (co jest klikane). */
+    private String labelAt(float x, float y) {
+        try {
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            if (root == null) return null;
+            AccessibilityNodeInfo best = deepestAt(root, (int) x, (int) y);
+            if (best == null) return null;
+            CharSequence t = best.getText();
+            if (t != null && t.length() > 0) return t.toString();
+            CharSequence d = best.getContentDescription();
+            if (d != null && d.length() > 0) return d.toString();
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    private AccessibilityNodeInfo deepestAt(AccessibilityNodeInfo node, int x, int y) {
+        if (node == null) return null;
+        Rect r = new Rect();
+        node.getBoundsInScreen(r);
+        if (!r.contains(x, y)) return null;
+        AccessibilityNodeInfo labeled = null;
+        CharSequence t = node.getText(), d = node.getContentDescription();
+        if ((t != null && t.length() > 0) || (d != null && d.length() > 0)) labeled = node;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = deepestAt(node.getChild(i), x, y);
+            if (child != null) return child;   // głębszy ma pierwszeństwo
+        }
+        return labeled;
     }
 
     // ---- Akcje globalne ----
@@ -166,6 +199,11 @@ public class RemoteAccessibilityService extends AccessibilityService {
         List<AccessibilityNodeInfo> hits = root.findAccessibilityNodeInfosByText(text);
         if (hits == null || hits.isEmpty()) return false;
         AccessibilityNodeInfo target = hits.get(0);
+        Rect tr = new Rect();
+        target.getBoundsInScreen(tr);
+        if (tr.width() > 0 && tr.height() > 0) {
+            OverlayManager.get(this).showTap(tr.exactCenterX(), tr.exactCenterY(), text, false);
+        }
         // Wejdź w górę po klikalnego rodzica.
         AccessibilityNodeInfo clickable = target;
         while (clickable != null && !clickable.isClickable()) {

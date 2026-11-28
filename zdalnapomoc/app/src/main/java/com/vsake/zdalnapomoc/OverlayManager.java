@@ -33,6 +33,7 @@ public class OverlayManager {
     private View banner;
     private long bannerShownAt = 0;
     private View panel;
+    private TouchMarkerView markers;
 
     private OverlayManager(Context c) {
         ctx = c.getApplicationContext();
@@ -46,6 +47,45 @@ public class OverlayManager {
 
     private int type() { return WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY; }
     private int dp(int v) { return Math.round(v * ctx.getResources().getDisplayMetrics().density); }
+
+    // ---------------- ZNACZNIKI DOTKNIĘĆ (gdzie i co klika) ----------------
+
+    private void ensureMarkerLayer() {
+        if (markers != null) return;
+        TouchMarkerView v = new TouchMarkerView(ctx);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                type(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        try { wm.addView(v, lp); markers = v; } catch (Exception ignored) { }
+    }
+
+    public void showTap(final float x, final float y, final String label, final boolean longPress) {
+        main.post(() -> {
+            ensureMarkerLayer();
+            if (markers != null) markers.addTap(x, y, label, longPress);
+        });
+    }
+
+    public void showSwipe(final float x1, final float y1, final float x2, final float y2) {
+        main.post(() -> {
+            ensureMarkerLayer();
+            if (markers != null) markers.addSwipe(x1, y1, x2, y2);
+        });
+    }
+
+    private void removeMarkersNow() {
+        if (markers != null) {
+            try { wm.removeView(markers); } catch (Exception ignored) { }
+            markers = null;
+        }
+    }
 
     // ---------------- GÓRNY PASEK ----------------
 
@@ -191,6 +231,6 @@ public class OverlayManager {
     }
 
     public void clearAll() {
-        main.post(() -> { removeBannerNow(); removePanelNow(); });
+        main.post(() -> { removeBannerNow(); removePanelNow(); removeMarkersNow(); });
     }
 }

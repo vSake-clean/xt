@@ -6,6 +6,11 @@ i wystartuje sesję, zaufana zdalna osoba może **dotykać ekranu, przewijać, w
 tekst, uruchamiać aplikacje i robić zrzuty ekranu**. Łączność idzie przez publiczny,
 darmowy serwer **ntfy.sh** (bez konta, bez logowania, bez własnego serwera).
 
+Podczas sesji **widzisz na żywo, gdzie i w co klika** zdalny pomocnik: w miejscu
+dotknięcia pojawia się pulsujące czerwone kółko, przy przewijaniu — linia, a nad
+punktem podpis z tekstem klikanego elementu. Nie trzeba nic włączać poza uprawnieniem
+„Wyświetlanie nad innymi aplikacjami".
+
 To **nie** jest ukryte oprogramowanie szpiegujące:
 - Sesję uruchamia wyłącznie właściciel, ręcznie, po nadaniu uprawnień.
 - Dopóki sesja trwa, w pasku widnieje **trwałe powiadomienie** „● Trwa zdalna sesja pomocy”
