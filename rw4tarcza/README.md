@@ -5,7 +5,7 @@ Własne, minimalistyczne tarcze `.bin` dla zegarka **Redmi Watch 4** (390×450):
 | Tarcza | Plik | Co pokazuje |
 |---|---|---|
 | **Nocna** | [`Nocna.bin`](Nocna.bin) | duża godzina 24h, dzień tygodnia po polsku, data, kroki, tętno, bateria |
-| **Żółta** | [`Zolta.bin`](Zolta.bin) | duża godzina (godziny białe, minuty żółte), dzień tygodnia po polsku (zmienia się sam), data, bateria, kroki, kalorie, tętno, stres |
+| **Żółta** | [`Zolta.bin`](Zolta.bin) | duża godzina (godziny białe, minuty żółte, z poświatą), dzień tygodnia po polsku (zmienia się sam), data, bateria i 6 kafelków z ikoną, nazwą i jednostką: kroki, kalorie, tętno, sen (ocena), stres, tlen we krwi |
 | **Pierścień** | [`Pierscien.bin`](Pierscien.bin) | godzina w środku pierścienia, który zapełnia się wraz z % dziennego celu kroków; data, kroki, tętno, bateria |
 | **Analog** | [`Analog.bin`](Analog.bin) | wskazówki godzin, minut i sekund, kreski minut, dzień tygodnia i dzień miesiąca |
 
@@ -15,7 +15,7 @@ Własne, minimalistyczne tarcze `.bin` dla zegarka **Redmi Watch 4** (390×450):
 
 > **Uwaga (nietestowane, możliwy restart w kółko):** po wgraniu tarczy **Pierścień** lub **Analog** zegarek użytkownika zaczął się restartować w kółko (logo Xiaomi, logo HyperOS, czarny ekran). Przyczyna nie jest jeszcze ustalona. **Nie wgrywaj tych dwóch tarcz**, dopóki nie zostanie to wyjaśnione. Działanie „Nocnej” zostało potwierdzone.
 
-Najbardziej prawdopodobna przyczyna przy Pierścieniu to pamięć: jego 21 obrazków 320×320 zajmuje po rozpakowaniu ok. 10 MB, a Nocna ok. 1,5 MB. **Żółta** jest zbudowana tylko z tych samych typów elementów co Nocna (obrazek, lista dnia tygodnia, liczby) i zajmuje ok. 1,9 MB. Nowe są w niej tylko dwie liczby: kalorie (źródło `0823`) i stres (`0826`). Nie była jeszcze sprawdzona na zegarku.
+Najbardziej prawdopodobna przyczyna przy Pierścieniu to pamięć: jego 21 obrazków 320×320 zajmuje po rozpakowaniu ok. 10 MB, a Nocna ok. 1,5 MB. **Żółta** jest zbudowana tylko z tych samych typów elementów co Nocna (obrazek, lista dnia tygodnia, liczby) i zajmuje ok. 1,9 MB. Ikony, nazwy i jednostki są narysowane w tle, więc nie dokładają elementów. Nowe są tylko liczby z innych źródeł: kalorie (`0823`), stres (`0826`), ocena snu (`1028`) i tlen (`0825`), wszystkie z listy obsługiwanej przez Redmi Watch 4. Liczby statystyk mają 11 obrazków (0–9 i „–” na brak pomiaru), jak oficjalne tarcze. Czas snu (`0828`) celowo pominięto: oficjalne tarcze pokazują go z przecinkiem w formacie, którego nie da się tu sprawdzić. Tarcza nie była jeszcze sprawdzona na zegarku.
 
 ## Instalacja
 W Notify for Xiaomi wybierz **Device → Watchface** i plik `.bin`. **Nie** używaj „Aktualizacji oprogramowania”, ta opcja służy do firmware'u.

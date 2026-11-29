@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Tarcza "Żółta" dla Redmi Watch 4 (390x450), po polsku.
 
-Duża godzina (godziny białe, minuty w kolorze akcentu), dzień tygodnia
-(zmienia się sam: 7 obrazków, źródło 2012), data, bateria oraz cztery
-statystyki: kroki, kalorie, tętno i stres.
+Duża godzina (godziny białe, minuty w kolorze akcentu) z poświatą, dzień
+tygodnia (zmienia się sam: 7 obrazków, źródło 2012), data, bateria i sześć
+kafelków z ikoną, nazwą i jednostką: kroki, kalorie, tętno, sen (ocena),
+stres i tlen we krwi.
 
   python3 scripts/gen_zolta.py [kolor]          # kolor: zolty (domyślny),
                                                 # pomaranczowy, niebieski,
@@ -13,8 +14,12 @@ statystyki: kroki, kalorie, tętno i stres.
 
 Bezpieczeństwo: tarcza używa tylko tych samych typów elementów co "Nocna",
 która działa na zegarku: obrazek (Shape 30), lista dnia tygodnia (Shape 31,
-źródło 2012) i liczby (Shape 32). Nie ma tu pierścieni postępu ani wskazówek,
-a obrazki są małe (Pierścień miał 21 obrazków 320x320 i zawieszał zegarek).
+źródło 2012) i liczby (Shape 32). Ikony, nazwy, jednostki i kafelki są
+narysowane w obrazku tła, więc nie dokładają widgetów. Liczby statystyk mają
+11 obrazków (0-9 i "-" na brak pomiaru), tak jak oficjalne tarcze RW4/RW5.
+Źródła danych są z listy obsługiwanej przez Redmi Watch 4 (device-info.json
+w Watchface Designer). Nie ma pierścieni postępu, wskazówek ani dużych list
+obrazków (Pierścień miał 21 obrazków 320x320 i zawieszał zegarek).
 
 Czcionka Rubik (licencja SIL OFL, pobierana do build/fonts/):
   https://github.com/google/fonts/tree/main/ofl/rubik
@@ -30,7 +35,7 @@ import os
 import subprocess
 import sys
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "build")
@@ -40,10 +45,12 @@ FONT_URLS = {
     "Rubik[wght].ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/rubik/Rubik%5Bwght%5D.ttf",
 }
 W, H, SS = 390, 450, 4
+RUBIK = "Rubik[wght].ttf"
 
 WHITE = (246, 246, 246, 255)
-DIM = (150, 150, 150, 255)
-# kolor akcentu: minuty, dzień tygodnia, napisy statystyk, błyskawica baterii
+DIM = (140, 140, 145, 255)
+CARD = (22, 22, 24, 255)
+# kolor akcentu: minuty, dzień tygodnia, ikony, nazwy statystyk, ramki kafelków
 SCHEMES = {
     "zolty": (250, 224, 32, 255),
     "pomaranczowy": (255, 149, 0, 255),
@@ -54,15 +61,31 @@ SCHEMES = {
 }
 ACCENT = SCHEMES["zolty"]
 
-BIG = (80, 110)        # cyfry godziny
-SMALL = (18, 32)       # cyfry daty i statystyk
+BIG = (76, 108)        # cyfry godziny
+TOP = (15, 24)         # cyfry daty i baterii
+STAT = (19, 30)        # cyfry w kafelkach
 DAYS = ["Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"]
-# długość przykładowej wartości w packerze (do wyśrodkowania liczb)
-DEMO_LEN = {"0821": 5, "0823": 5, "0822": 3, "0826": 2, "0841": 3}
+# długość przykładowej wartości w packerze (do wyśrodkowania liczb);
+# źródła spoza jego tabeli dostają domyślnie 6 znaków
+DEMO_LEN = {"0821": 5, "0823": 5, "0822": 3, "0826": 2, "0841": 3, "1028": 6, "0825": 6}
+
+# kafelki: (źródło, ile cyfr, nazwa, jednostka, ikona)
+STATS = [
+    ("0821", 5, "Kroki", "dzisiaj", "steps"),
+    ("0823", 4, "Kalorie", "kcal", "flame"),
+    ("0822", 3, "Tętno", "bpm", "heart"),
+    ("1028", 3, "Sen", "ocena /100", "moon"),
+    ("0826", 3, "Stres", "/100", "stress"),
+    ("0825", 3, "Tlen", "SpO₂ %", "drop"),
+]
+COLS = (22, 140, 258)
+ROWS = (226, 326)
+CARD_W, CARD_H = 110, 90
 
 images = {}
 
 
+# ---------------------------------------------------------------- narzędzia
 def fonts():
     os.makedirs(FONTS, exist_ok=True)
     for name, url in FONT_URLS.items():
@@ -71,7 +94,7 @@ def fonts():
             subprocess.run(["curl", "-sSL", "-f", "-o", path, url], check=True)
 
 
-def font(name, size, style):
+def font(size, style, name=RUBIK):
     f = ImageFont.truetype(os.path.join(FONTS, name), size)
     f.set_variation_by_name(style)
     return f
@@ -84,79 +107,120 @@ def add(name, img):
                     "rgba": base64.b64encode(img.tobytes()).decode("ascii")}
 
 
-def cell(name, text, box, fnt, color, anchor="mm", x=None):
+def cell(name, text, box, fnt, color):
     w, h = box[0] * SS, box[1] * SS
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.text((w / 2 if x is None else x * SS, h / 2), text, font=fnt, fill=color, anchor=anchor)
+    ImageDraw.Draw(img).text((w / 2, h / 2), text, font=fnt, fill=color, anchor="mm")
     add(name, img.resize(box, Image.LANCZOS))
 
 
-def digits(prefix, box, fnt, color):
+def digits(prefix, box, fnt, color, dash=False):
     names = []
-    for i in range(10):
-        nm = "%s_%d.png" % (prefix, i)
-        cell(nm, str(i), box, fnt, color)
+    for i, ch in enumerate("0123456789" + ("-" if dash else "")):
+        nm = "%s_%s.png" % (prefix, "minus" if ch == "-" else ch)
+        cell(nm, ch, box, fnt, color)
         names.append(nm)
     return names
 
 
-def fit(name, style, text, max_w, max_h, start):
+def fit(style, text, max_w, max_h, start):
     """Największy rozmiar czcionki, przy którym tekst mieści się w polu."""
     size = start
     while size > 8:
-        f = font(name, size * SS, style)
+        f = font(size * SS, style)
         l, t, r, b = f.getbbox(text)
         if r - l <= max_w * SS and b - t <= max_h * SS:
             return f
         size -= 1
-    return font(name, 8 * SS, style)
+    return font(8 * SS, style)
 
 
-def weekday(i, text):
-    box = (290, 56)
-    f = fit("Rubik[wght].ttf", "Bold", text, 270, 44, 40)
-    nm = "wd_%d.png" % i
-    cell(nm, text, box, f, ACCENT)
-    return nm
-
-
-def label(name, text):
-    cell(name, text, (150, 26), font("Rubik[wght].ttf", 19 * SS, "SemiBold"), ACCENT)
-
-
-def battery_icon():
-    n = 28 * SS
-    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle([n * 0.06, n * 0.26, n * 0.84, n * 0.74], radius=n * 0.1, outline=WHITE,
-                        width=int(n * 0.08))
-    d.rectangle([n * 0.86, n * 0.40, n * 0.96, n * 0.60], fill=WHITE)
-    # błyskawica w środku
-    d.polygon([(n * 0.50, n * 0.30), (n * 0.30, n * 0.53), (n * 0.45, n * 0.53),
-               (n * 0.38, n * 0.72), (n * 0.60, n * 0.46), (n * 0.46, n * 0.46)], fill=ACCENT)
-    add("i_batt.png", img.resize((28, 28), Image.LANCZOS))
+# ---------------------------------------------------------------- ikony (rysowane w skali SS)
+def icon(d, kind, x, y, s, c):
+    """Prosta ikona o rozmiarze s (już w skali SS) w punkcie (x, y)."""
+    if kind == "steps":
+        for ox, oy in ((0.08, 0.32), (0.52, 0.06)):
+            d.ellipse([x + s * ox, y + s * oy, x + s * (ox + 0.32), y + s * (oy + 0.48)], fill=c)
+            d.ellipse([x + s * (ox + 0.07), y + s * (oy + 0.52), x + s * (ox + 0.25), y + s * (oy + 0.68)], fill=c)
+    elif kind == "flame":
+        outer = [(0.5, 0.0), (0.66, 0.2), (0.84, 0.42), (0.88, 0.64), (0.78, 0.86), (0.5, 0.98),
+                 (0.22, 0.86), (0.12, 0.64), (0.2, 0.4), (0.34, 0.52), (0.38, 0.26)]
+        inner = [(0.5, 0.5), (0.62, 0.68), (0.62, 0.84), (0.5, 0.92), (0.38, 0.84), (0.38, 0.68)]
+        d.polygon([(x + s * a, y + s * b) for a, b in outer], fill=c)
+        d.polygon([(x + s * a, y + s * b) for a, b in inner], fill=CARD)
+    elif kind == "heart":
+        r = s * 0.24
+        d.ellipse([x + s * 0.04, y + s * 0.12, x + s * 0.04 + 2 * r, y + s * 0.12 + 2 * r], fill=c)
+        d.ellipse([x + s * 0.96 - 2 * r, y + s * 0.12, x + s * 0.96, y + s * 0.12 + 2 * r], fill=c)
+        d.polygon([(x + s * 0.06, y + s * 0.42), (x + s * 0.94, y + s * 0.42), (x + s * 0.5, y + s * 0.92)], fill=c)
+    elif kind == "moon":
+        d.ellipse([x + s * 0.06, y + s * 0.06, x + s * 0.94, y + s * 0.94], fill=c)
+        d.ellipse([x + s * 0.36, y - s * 0.08, x + s * 1.1, y + s * 0.66], fill=CARD)
+        # "z" obok księżyca
+        d.text((x + s * 0.86, y + s * 0.18), "z", font=font(int(s * 0.42), "Bold"), fill=c, anchor="mm")
+    elif kind == "stress":
+        # wykres "puls" w kółku
+        d.ellipse([x + s * 0.04, y + s * 0.04, x + s * 0.96, y + s * 0.96], outline=c, width=int(s * 0.09))
+        d.line([(x + s * 0.2, y + s * 0.55), (x + s * 0.38, y + s * 0.55), (x + s * 0.48, y + s * 0.3),
+                (x + s * 0.58, y + s * 0.72), (x + s * 0.66, y + s * 0.5), (x + s * 0.8, y + s * 0.5)],
+               fill=c, width=int(s * 0.08), joint="curve")
+    elif kind == "drop":
+        d.polygon([(x + s * 0.5, y + s * 0.04), (x + s * 0.2, y + s * 0.55), (x + s * 0.8, y + s * 0.55)], fill=c)
+        d.ellipse([x + s * 0.18, y + s * 0.34, x + s * 0.82, y + s * 0.96], fill=c)
+    elif kind == "calendar":
+        d.rounded_rectangle([x + s * 0.06, y + s * 0.14, x + s * 0.94, y + s * 0.94], radius=s * 0.12,
+                            outline=c, width=int(s * 0.09))
+        d.rectangle([x + s * 0.06, y + s * 0.14, x + s * 0.94, y + s * 0.36], fill=c)
+        for px in (0.3, 0.7):
+            d.line([(x + s * px, y), (x + s * px, y + s * 0.24)], fill=c, width=int(s * 0.1))
+    elif kind == "battery":
+        d.rounded_rectangle([x + s * 0.04, y + s * 0.24, x + s * 0.84, y + s * 0.76], radius=s * 0.1,
+                            outline=WHITE, width=int(s * 0.08))
+        d.rectangle([x + s * 0.86, y + s * 0.4, x + s * 0.96, y + s * 0.6], fill=WHITE)
+        d.polygon([(x + s * 0.5, y + s * 0.3), (x + s * 0.3, y + s * 0.53), (x + s * 0.45, y + s * 0.53),
+                   (x + s * 0.38, y + s * 0.72), (x + s * 0.6, y + s * 0.46), (x + s * 0.46, y + s * 0.46)], fill=c)
 
 
 def background():
-    img = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 255))
-    d = ImageDraw.Draw(img)
-    # cienkie linie oddzielające godzinę od statystyk i kolumny statystyk
-    d.line([(60 * SS, 282 * SS), (330 * SS, 282 * SS)], fill=(40, 40, 40, 255), width=2 * SS)
-    d.line([(195 * SS, 296 * SS), (195 * SS, 412 * SS)], fill=(30, 30, 30, 255), width=2 * SS)
-    add("bg.png", img.resize((W, H), Image.LANCZOS))
+    """Tło z poświatą za godziną, kafelkami, ikonami, nazwami i jednostkami."""
+    big = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 255))
+    # poświata w kolorze akcentu za minutami
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse([150, 100, 380, 220], fill=ACCENT[:3] + (70,))
+    gd.ellipse([20, 110, 220, 210], fill=(255, 255, 255, 22))
+    glow = glow.filter(ImageFilter.GaussianBlur(34)).resize((W * SS, H * SS), Image.BICUBIC)
+    big.alpha_composite(glow)
+    d = ImageDraw.Draw(big)
+    # górny pasek: kalendarz i bateria
+    icon(d, "calendar", 50 * SS, 22 * SS, 22 * SS, ACCENT)
+    icon(d, "battery", 262 * SS, 21 * SS, 26 * SS, ACCENT)
+    d.text((337 * SS, 34 * SS), "%", font=font(16 * SS, "Medium"), fill=DIM, anchor="lm")
+    # kafelki
+    border = ACCENT[:3] + (90,)
+    lab = font(16 * SS, "SemiBold")
+    unit = font(13 * SS, "Regular")
+    for i, (src, n, name, un, ic) in enumerate(STATS):
+        x, y = COLS[i % 3], ROWS[i // 3]
+        d.rounded_rectangle([x * SS, y * SS, (x + CARD_W) * SS, (y + CARD_H) * SS], radius=18 * SS,
+                            fill=CARD, outline=border, width=int(1.5 * SS))
+        icon(d, ic, (x + 10) * SS, (y + 9) * SS, 20 * SS, ACCENT)
+        d.text(((x + 36) * SS, (y + 19) * SS), name, font=lab, fill=ACCENT, anchor="lm")
+        d.text(((x + CARD_W / 2) * SS, (y + 78) * SS), un, font=unit, fill=DIM, anchor="mm")
+    add("bg.png", big.resize((W, H), Image.LANCZOS))
 
 
+# ---------------------------------------------------------------- widgety
 def num(name, src, x, y, lst, box, n=1, align=0, blank=0):
     return {"Shape": 32, "Name": name, "X": x, "Y": y, "Width": box[0], "Height": box[1],
             "Alpha": 255, "Digits": n, "Alignment": align, "Spacing": 0, "Blanking": blank,
             "DataSrcValue": src, "BitmapList": "|".join(lst)}
 
 
-def centered(name, src, cx, y, lst, n_max):
+def centered(name, src, cx, y, lst, box, n_max):
     # wyśrodkowana liczba, tak samo jak w "Nocnej" (Alignment=1, bez zer z przodu)
     maxlen = min(n_max, DEMO_LEN[src])
-    w = num(name, src, cx - SMALL[0] * maxlen // 2, y, lst, SMALL, n_max, 1, 1)
+    w = num(name, src, cx - box[0] * maxlen // 2, y, lst, box, n_max, 1, 1)
     w["_cx"] = cx
     return w
 
@@ -185,13 +249,18 @@ def preview(widgets, sample):
                 s = s[-1]
             x = w["_cx"] - len(s) * w["Width"] // 2 if "_cx" in w else w["X"]
             for i, ch in enumerate(s):
-                canvas.alpha_composite(img_of(names[int(ch)]), (x + i * w["Width"], w["Y"]))
-    return canvas
+                canvas.alpha_composite(img_of(names[10 if ch == "-" else int(ch)]), (x + i * w["Width"], w["Y"]))
+    # zaokrąglone rogi ekranu (promień 80 jak w Redmi Watch 4)
+    mask = Image.new("L", (W * SS, H * SS), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, W * SS - 1, H * SS - 1], radius=80 * SS, fill=255)
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+    out.paste(canvas, (0, 0), mask.resize((W, H), Image.LANCZOS))
+    return out
 
 
-SAMPLE = {"1001912": 2, "1912": 5, "1212": 1, "1112": 1, "0841": 67, "2012": 3,
+SAMPLE = {"1001912": 2, "1912": 9, "1212": 1, "1112": 1, "0841": 67, "2012": 6,
           "1000911": 2, "0911": 1, "1211": 0, "1111": 3,
-          "0821": 1392, "0823": 382, "0822": 72, "0826": 28}
+          "0821": 1392, "0823": 382, "0822": 72, "1028": 81, "0826": 28, "0825": 97}
 
 
 def build(scheme):
@@ -205,52 +274,44 @@ def build(scheme):
         os.remove(os.path.join(IMG, f))
 
     background()
-    big = fit("Rubik[wght].ttf", "Black", "0", BIG[0] - 4, BIG[1] - 6, 140)
+    big = fit("Black", "0", BIG[0] - 4, BIG[1] - 6, 140)
     hour = digits("h", BIG, big, WHITE)
     minute = digits("m", BIG, big, ACCENT)
-    small = digits("s", SMALL, font("Rubik[wght].ttf", 26 * SS, "Medium"), WHITE)
-    cell("dot.png", ".", (10, SMALL[1]), font("Rubik[wght].ttf", 26 * SS, "Medium"), WHITE)
-    cell("pct.png", "%", (18, SMALL[1]), font("Rubik[wght].ttf", 20 * SS, "Medium"), DIM)
-    wd = [weekday(i, t) for i, t in enumerate(DAYS)]
-    label("l_kroki.png", "Kroki")
-    label("l_kalorie.png", "Kalorie")
-    label("l_tetno.png", "Tętno")
-    label("l_stres.png", "Stres")
-    battery_icon()
+    top = digits("t", TOP, font(20 * SS, "Medium"), WHITE)
+    stat = digits("s", STAT, font(26 * SS, "Medium"), WHITE, dash=True)
+    cell("dot.png", ".", (8, TOP[1]), font(20 * SS, "Medium"), WHITE)
+    wd = []
+    for i, t in enumerate(DAYS):
+        nm = "wd_%d.png" % i
+        cell(nm, t, (300, 40), fit("Bold", t, 280, 32, 32), ACCENT)
+        wd.append(nm)
 
-    ty, gap = 158, 14
+    ty, gap = 104, 14
     x0 = (W - 4 * BIG[0] - gap) // 2
-    c1, c2 = 110, 280
-    return [
+    widgets = [
         image("bg", "bg.png", 0, 0),
-        # data "25.11" w lewym górnym rogu
-        num("day_h", "1001912", 44, 30, small, SMALL),
-        num("day_l", "1912", 62, 30, small, SMALL),
-        image("dot", "dot.png", 80, 30),
-        num("mon_h", "1212", 90, 30, small, SMALL),
-        num("mon_l", "1112", 108, 30, small, SMALL),
-        # bateria w prawym górnym rogu
-        image("i_batt", "i_batt.png", 240, 32),
-        centered("batt", "0841", 300, 30, small, 3),
-        image("pct", "pct.png", 330, 30),
+        # data "29.11" obok ikony kalendarza
+        num("day_h", "1001912", 80, 21, top, TOP),
+        num("day_l", "1912", 95, 21, top, TOP),
+        image("dot", "dot.png", 110, 21),
+        num("mon_h", "1212", 118, 21, top, TOP),
+        num("mon_l", "1112", 133, 21, top, TOP),
+        # bateria: liczba między ikoną a znakiem %
+        centered("batt", "0841", 313, 21, top, TOP, 3),
         # dzień tygodnia: zegarek sam wybiera jeden z 7 obrazków (0 = niedziela)
-        {"Shape": 31, "Name": "weekday", "X": (W - 290) // 2, "Y": 88, "Width": 290, "Height": 56,
+        {"Shape": 31, "Name": "weekday", "X": (W - 300) // 2, "Y": 58, "Width": 300, "Height": 40,
          "Alpha": 255, "DataSrcIndex": "2012", "DefaultIndex": 0, "BitmapList": "|".join(wd)},
         # duża godzina: HH białe, MM w kolorze akcentu
         num("hour_h", "1000911", x0, ty, hour, BIG),
         num("hour_l", "0911", x0 + BIG[0], ty, hour, BIG),
         num("min_h", "1211", x0 + 2 * BIG[0] + gap, ty, minute, BIG),
         num("min_l", "1111", x0 + 3 * BIG[0] + gap, ty, minute, BIG),
-        # statystyki 2x2
-        image("l_kroki", "l_kroki.png", c1 - 75, 296),
-        centered("steps", "0821", c1, 322, small, 5),
-        image("l_kalorie", "l_kalorie.png", c2 - 75, 296),
-        centered("kcal", "0823", c2, 322, small, 4),
-        image("l_tetno", "l_tetno.png", c1 - 75, 360),
-        centered("heart", "0822", c1, 386, small, 3),
-        image("l_stres", "l_stres.png", c2 - 75, 360),
-        centered("stress", "0826", c2, 386, small, 3),
     ]
+    # liczby w kafelkach
+    for i, (src, n, name, un, ic) in enumerate(STATS):
+        x, y = COLS[i % 3], ROWS[i // 3]
+        widgets.append(centered("stat_" + src, src, x + CARD_W // 2, y + 36, stat, STAT, n))
+    return widgets
 
 
 def sheet(panels, cols, path):
