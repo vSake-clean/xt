@@ -57,6 +57,22 @@ public final class Payload {
         }
     }
 
+    /**
+     * Dokleja kilka poprzednich wiadomości jako "prev". Gadgetbridge czasem
+     * nie dostarcza wiadomości od razu; wtedy zgubiona dojdzie z następną,
+     * a zegarek pominie te, które już ma (po "id").
+     */
+    public static String withPrev(String json, java.util.List<String> prev) {
+        if (prev == null || prev.isEmpty() || !json.endsWith("}")) return json;
+        StringBuilder b = new StringBuilder(json.length() + 800);
+        b.append(json, 0, json.length() - 1).append(",\"prev\":[");
+        for (int i = 0; i < prev.size(); i++) {
+            if (i > 0) b.append(',');
+            b.append(prev.get(i));
+        }
+        return b.append("]}").toString();
+    }
+
     /** Krótki identyfikator wiadomości (powtórki mają ten sam). */
     public static String id(String pkg, String title, String text, long ts) {
         int h = (pkg + "|" + title + "|" + text).hashCode();

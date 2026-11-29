@@ -35,6 +35,21 @@ Dwie aplikacje, które razem pokazują na zegarku wiadomości z komunikatorów (
 - Każda nowa wiadomość sama otwiera aplikację, bo tak działa Gadgetbridge. Jeśli czytasz akurat inną wiadomość, nowa tylko dopisuje się do listy.
 - Zwykłe powiadomienia zegarka z Gadgetbridge nadal przychodzą. Jeśli wolisz tylko jedno, wyłącz w Gadgetbridge powiadomienia dla tych komunikatorów.
 
+## Gdy coś nie działa
+**Zwykłe powiadomienia z Gadgetbridge nie przychodzą na zegarek.** Gadgetbridge domyślnie przesyła je tylko wtedy, gdy **ekran telefonu jest wyłączony**. Sprawdź po kolei:
+1. Gadgetbridge → Ustawienia → Powiadomienia: włącz **„…also when screen is on”** (po polsku „…także gdy ekran jest włączony”).
+2. Ustawienia Androida → Dostęp do powiadomień: Gadgetbridge musi mieć dostęp. Jeśli przełącznik jest wyszarzony, pomoże „Zezwól na ustawienia z ograniczeniami”, jak przy Wiadomościach.
+3. Gadgetbridge → Ustawienia → Powiadomienia: opcja **„Do Not Disturb”** blokuje wszystko, gdy telefon jest w trybie „Nie przeszkadzać”.
+4. Gadgetbridge → Ustawienia → Powiadomienia → lista aplikacji: komunikatory nie mogą być zablokowane.
+5. Wyłącz oszczędzanie baterii dla Gadgetbridge. Na telefonach Xiaomi włącz też „Autostart”.
+
+**Wiadomości w aplikacji na zegarku przychodzą raz tak, raz nie.** Gadgetbridge najpierw uruchamia aplikację na zegarku, czeka na sygnał „uruchomiona” i dopiero wtedy wysyła tekst. Gdy zegarek tego sygnału nie odeśle, wiadomość czeka w kolejce do następnego uruchomienia. Od wersji 1.1:
+- każda wiadomość z telefonu niesie też **2 poprzednie**, więc zgubiona dojdzie z następną (zegarek pomija powtórki);
+- zegarek zapisuje wiadomość od razu przy odbiorze i zawsze pokazuje najnowszą;
+- wiadomości testowe mają numery („Test #3”), więc widać, które doszły.
+
+Jeśli dalej gubią się wiadomości, przydadzą się logi Gadgetbridge: Ustawienia → włącz „Write log files”, wyślij kilka testów, potem menu → Debug → „Share log”. Logi zawierają treść powiadomień.
+
 ## Uwagi
 - **Nie testowane jeszcze na zegarku.** Przesyłanie wiadomości do aplikacji na zegarku jest w Gadgetbridge nowe (listopad 2026). Jeśli test nic nie pokaże, sprawdź po kolei: wersję Gadgetbridge, przełącznik „Allow messages to watch apps”, adres zegarka, czy `Wiadomosci.rpk` jest zainstalowany.
 - Aplikacja na telefonie nie łączy się z internetem. Wiadomości trafiają tylko do Gadgetbridge i na zegarek.

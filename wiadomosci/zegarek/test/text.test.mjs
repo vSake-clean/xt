@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { clean, width, glyphs, ellipsize, wrap, has } from '../src/common/text.js'
-import { parsePayload, addMessage, parseList, when, badge, MAX_MESSAGES } from '../src/common/store.js'
+import { parsePayload, addMessage, parseList, parseBatch, addBatch, when, badge, MAX_MESSAGES } from '../src/common/store.js'
 import { GLYPHS } from '../src/common/glyphs.js'
 
 let n = 0
@@ -77,6 +77,19 @@ t('godzina albo data', () => {
   const now = new Date(2026, 10, 29, 21, 40).getTime()
   assert.equal(when(new Date(2026, 10, 29, 9, 5).getTime(), now), '09:05')
   assert.equal(when(new Date(2026, 10, 28, 9, 5).getTime(), now), '28.11')
+})
+
+t('paczka z poprzednimi wiadomościami', () => {
+  const raw = JSON.stringify({ id: 'c', t: 'C', m: 'trzecia', ts: 3000, prev: [{ id: 'b', t: 'B', m: 'druga', ts: 2000 }, 'zle', { id: 'a', t: 'A', m: 'pierwsza', ts: 1000 }] })
+  const b = parseBatch(raw)
+  assert.deepEqual(b.map((m) => m.id), ['c', 'b', 'a'])
+  let r = addBatch([parsePayload({ id: 'a', t: 'A', m: 'pierwsza', ts: 1000 })], b)
+  assert.deepEqual(r.list.map((m) => m.id), ['c', 'b', 'a'])
+  assert.equal(r.fresh, true)
+  r = addBatch(r.list, b)
+  assert.equal(r.fresh, false)
+  assert.equal(r.list.length, 3)
+  assert.deepEqual(parseBatch('nie json'), [])
 })
 
 console.log('OK:', n, 'testów')

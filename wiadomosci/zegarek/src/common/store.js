@@ -63,6 +63,51 @@ export function addMessage(list, msg) {
   return out
 }
 
+// Telefon dokłada do każdej wiadomości kilka poprzednich ("prev"), żeby
+// zgubione po drodze doszły z następną. Zwraca [najnowsza, ...poprzednie].
+export function parseBatch(text) {
+  let o
+  try {
+    o = typeof text === 'string' ? JSON.parse(text) : text
+  } catch (e) {
+    return []
+  }
+  const out = []
+  const main = parsePayload(o)
+  if (main) out.push(main)
+  if (o && Array.isArray(o.prev)) {
+    for (let i = 0; i < o.prev.length && i < 5; i++) {
+      const m = parsePayload(o.prev[i])
+      if (m) out.push(m)
+    }
+  }
+  return out
+}
+
+// Dodaje wiadomości z paczki; zwraca nową listę i czy była w niej nowa.
+export function addBatch(list, batch) {
+  let fresh = false
+  for (let i = batch.length - 1; i >= 0; i--) {
+    const m = batch[i]
+    let known = false
+    for (let k = 0; k < list.length; k++) {
+      if (list[k].id === m.id) {
+        known = true
+        break
+      }
+    }
+    if (!known) {
+      if (i === 0) fresh = true
+      list = addMessage(list, m)
+    }
+  }
+  // starsze, które doszły później, ustaw według czasu
+  list = list.slice().sort(function (a, b) {
+    return b.ts - a.ts
+  })
+  return { list: list, fresh: fresh }
+}
+
 export function parseList(text) {
   try {
     const raw = JSON.parse(text)

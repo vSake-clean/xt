@@ -138,11 +138,14 @@ public class MainActivity extends Activity {
             return;
         }
         long ts = System.currentTimeMillis();
-        String json = Payload.build(Payload.id(getPackageName(), "Test", "test", ts), getPackageName(),
-                "Wiadomości", "Test z telefonu",
-                "Działa! Ta wiadomość przyszła z telefonu przez Gadgetbridge. Zażółć gęślą jaźń 👍", ts);
-        Sender.send(this, prefs.device(), json);
-        Toast.makeText(this, "Wysłano. Na zegarku powinna otworzyć się aplikacja Wiadomości.", Toast.LENGTH_LONG).show();
+        int nr = prefs.nextTestNumber();
+        String title = "Test #" + nr;
+        String json = Payload.build(Payload.id(getPackageName(), title, "test", ts), getPackageName(),
+                "Wiadomości", title,
+                "Działa! Wiadomość testowa nr " + nr + " przyszła z telefonu przez Gadgetbridge. Zażółć gęślą jaźń 👍", ts);
+        Sender.send(this, prefs.device(), Payload.withPrev(json, prefs.recent()));
+        prefs.pushRecent(json);
+        Toast.makeText(this, "Wysłano „" + title + "”. Sprawdź, czy pojawił się na zegarku.", Toast.LENGTH_LONG).show();
     }
 
     // ------------------------------------------------------------ zegarek

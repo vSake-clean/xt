@@ -28,6 +28,8 @@ public final class Prefs {
         KNOWN.put("com.android.mms", "SMS (Xiaomi)");
     }
 
+    /** ile poprzednich wiadomości doklejać */
+    static final int RECENT = 2;
     private final SharedPreferences sp;
 
     public Prefs(Context c) {
@@ -57,6 +59,30 @@ public final class Prefs {
     public boolean allowed(String pkg) {
         if (KNOWN.containsKey(pkg)) return apps().contains(pkg);
         return allApps();
+    }
+
+    /** Ostatnio wysłane wiadomości (najnowsza pierwsza), do pola "prev". */
+    public java.util.List<String> recent() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (int i = 0; i < RECENT; i++) {
+            String v = sp.getString("recent" + i, "");
+            if (!v.isEmpty()) out.add(v);
+        }
+        return out;
+    }
+
+    public void pushRecent(String json) {
+        java.util.List<String> r = recent();
+        r.add(0, json);
+        SharedPreferences.Editor e = sp.edit();
+        for (int i = 0; i < RECENT; i++) e.putString("recent" + i, i < r.size() ? r.get(i) : "");
+        e.apply();
+    }
+
+    public int nextTestNumber() {
+        int n = sp.getInt("test", 0) + 1;
+        sp.edit().putInt("test", n).apply();
+        return n;
     }
 
     public String lastSent() { return sp.getString("last", ""); }

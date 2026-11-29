@@ -45,7 +45,7 @@ function mount(bus) {
 }
 function tap(vm, id) { vm.hit(id); vm.hit(id); advance(500) }
 function msg(i, extra) {
-  return JSON.stringify(Object.assign({ v: 1, id: 'id' + i, p: 'com.whatsapp', a: 'WhatsApp', t: 'Osoba ' + i, m: 'Wiadomość numer ' + i, ts: clock - i * 60000 }, extra || {}))
+  return JSON.stringify(Object.assign({ v: 1, id: 'id' + i, p: 'com.whatsapp', a: 'WhatsApp', t: 'Osoba ' + i, m: 'Wiadomość numer ' + i, ts: clock }, extra || {}))
 }
 const text = (arr) => arr.map((g) => String.fromCharCode(parseInt(g.s.match(/_([0-9a-f]+)\.png$/)[1], 16))).join('')
 
@@ -64,7 +64,7 @@ t('wiadomość z chwili uruchomienia otwiera się od razu', () => {
   const vm = mount(bus)
   assert.equal(vm.mode, 'msg')
   assert.equal(text(vm.hs), 'Osoba 1')
-  assert.equal(text(vm.hm), 'WhatsApp · 21:39')
+  assert.equal(text(vm.hm), 'WhatsApp · 21:40')
   assert.equal(vm.hb, '/common/img/a_wa.png')
   assert.ok(text(vm.l0).startsWith('Kiedy wracasz?'))
   assert.equal(JSON.parse(store.msgs).length, 1)
@@ -87,18 +87,51 @@ t('kolejna wiadomość przez listener, zapis i lista', () => {
   assert.equal(vm.rb0, '/common/img/a_ms.png')
 })
 
-t('czytanie innej wiadomości nie jest przerywane', () => {
+t('nowa wiadomość zawsze pokazuje się od razu', () => {
   const bus = { inbox: [], listener: null }
   const vm = mount(bus)
   advance(10000)
   tap(vm, 'row:1')
-  assert.equal(vm.mode, 'msg')
   assert.equal(text(vm.hs), 'Osoba 1')
   bus.inbox.push(msg(3, { t: 'Nowy' }))
   bus.listener()
-  assert.equal(text(vm.hs), 'Osoba 1')
+  assert.equal(vm.mode, 'msg')
+  assert.equal(text(vm.hs), 'Nowy')
   tap(vm, 'back')
   assert.equal(text(vm.n0), 'Nowy')
+})
+
+t('zgubione wiadomości dochodzą z następną (prev), bez powtórek', () => {
+  const bus = { inbox: [], listener: null }
+  const vm = mount(bus)
+  advance(10000)
+  const before = vm.count
+  const lost1 = JSON.parse(msg(40, { t: 'Zgubiona 1', ts: clock - 2000 }))
+  const lost2 = JSON.parse(msg(41, { t: 'Zgubiona 2', ts: clock - 1000 }))
+  const main = Object.assign(JSON.parse(msg(42, { t: 'Najnowsza', ts: clock })), { prev: [lost2, lost1] })
+  bus.inbox.push(JSON.stringify(main))
+  bus.listener()
+  assert.equal(text(vm.hs), 'Najnowsza')
+  tap(vm, 'back')
+  assert.equal(vm.count, before + 3)
+  assert.equal(text(vm.n0), 'Najnowsza')
+  assert.equal(text(vm.n1), 'Zgubiona 2')
+  assert.equal(text(vm.n2), 'Zgubiona 1')
+  // ta sama paczka jeszcze raz: nic nowego i nie przeskakuje do wiadomości
+  bus.inbox.push(JSON.stringify(main))
+  bus.listener()
+  assert.equal(vm.count, before + 3)
+  assert.equal(vm.mode, 'list')
+})
+
+t('po powrocie do aplikacji dociąga zapisane w tle', () => {
+  const vm = mount({ inbox: [], listener: null })
+  advance(10000)
+  const stored = JSON.parse(store.msgs)
+  stored.unshift(JSON.parse(msg(50, { t: 'Zapisana w tle', ts: clock + 1000 })))
+  store.msgs = JSON.stringify(stored)
+  vm.onShow()
+  assert.equal(text(vm.n0), 'Zapisana w tle')
 })
 
 t('długa wiadomość: strony treści', () => {
@@ -142,6 +175,7 @@ t('bez dostępu do app.ux odbiera bezpośrednio', () => {
   assert.equal(text(vm.hs), 'Bezpośrednio')
   conn.onmessage({ data: 'śmieci' })
   assert.equal(vm.mode, 'msg')
+  assert.equal(text(vm.hs), 'Bezpośrednio')
 })
 
 t('przycisk wstecz zegarka', () => {

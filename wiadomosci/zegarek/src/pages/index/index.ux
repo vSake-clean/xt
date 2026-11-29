@@ -109,7 +109,7 @@
 import storage from '@system.storage'
 import interconnect from '@system.interconnect'
 import { glyphs, ellipsize, wrap } from '../../common/text.js'
-import { parsePayload, addMessage, parseList, badge, when } from '../../common/store.js'
+import { parseBatch, addBatch, parseList, badge, when } from '../../common/store.js'
 
 const ROWS = 4
 const LINES = 8
@@ -168,7 +168,6 @@ export default {
     this._lines = []
     this._bpage = 0
     this._armed = 0
-    this._started = Date.now()
     this._loaded = false
     const self = this
     this._bus = this._findBus()
@@ -176,14 +175,13 @@ export default {
       this._bus.listener = function () {
         self._drain()
       }
-    } else {
-      // bez dostępu do app.ux: odbieraj bezpośrednio
-      try {
-        interconnect.instance().onmessage = function (d) {
-          self._receive(d && d.data !== undefined ? d.data : d)
-        }
-      } catch (e) {}
     }
+    // ekran odbiera też bezpośrednio (gdyby BUS z app.ux był niedostępny)
+    try {
+      interconnect.instance().onmessage = function (d) {
+        self._receive(d && d.data !== undefined ? d.data : d)
+      }
+    } catch (e) {}
     try {
       storage.get({
         key: 'msgs',
@@ -207,6 +205,23 @@ export default {
 
   onDestroy() {
     if (this._bus) this._bus.listener = null
+  },
+
+  // po powrocie do aplikacji dociągnij to, co app.ux zapisał w tle
+  onShow() {
+    if (!this._loaded) return
+    const self = this
+    try {
+      storage.get({
+        key: 'msgs',
+        success: function (d) {
+          if (!d) return
+          const r = addBatch(self._list, parseList(d))
+          self._list = r.list
+          if (self.mode === 'list') self._showList(self._page)
+        }
+      })
+    } catch (e) {}
   },
 
   onBackPress() {
@@ -234,17 +249,23 @@ export default {
   },
 
   _receive(raw) {
-    const msg = parsePayload(raw)
-    if (!msg) return
+    const batch = parseBatch(raw)
+    if (!batch.length) return
     if (!this._loaded) {
       if (this._bus) this._bus.inbox.push(raw)
       return
     }
-    this._list = addMessage(this._list, msg)
+    const r = addBatch(this._list, batch)
+    this._list = r.list
     this._save()
-    // nowa wiadomość: pokaż ją, chyba że ktoś właśnie czyta inną
-    if (this.mode === 'list' || Date.now() - this._started < 6000) this._showMsg(0)
-    else this._showList(this._page, true)
+    // nowa wiadomość: zawsze pokaż najnowszą
+    if (r.fresh) this._showMsg(this._indexOf(batch[0].id))
+    else if (this.mode === 'list') this._showList(this._page)
+  },
+
+  _indexOf(id) {
+    for (let i = 0; i < this._list.length; i++) if (this._list[i].id === id) return i
+    return 0
   },
 
   _save() {

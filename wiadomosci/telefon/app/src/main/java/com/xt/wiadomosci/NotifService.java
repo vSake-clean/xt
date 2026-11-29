@@ -75,7 +75,8 @@ public class NotifService extends NotificationListenerService {
         long ts = time > 0 ? time : sbn.getPostTime();
         String app = label(pkg);
         String json = Payload.build(Payload.id(pkg, title, text, ts), pkg, app, title, text, ts);
-        if (Sender.send(this, prefs.device(), json)) {
+        if (Sender.send(this, prefs.device(), Payload.withPrev(json, prefs.recent()))) {
+            prefs.pushRecent(json);
             String hhmm = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(now));
             prefs.setLastSent(hhmm + "  " + app + " – " + title);
         }
