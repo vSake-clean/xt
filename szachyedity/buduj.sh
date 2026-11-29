@@ -2,7 +2,7 @@
 # Buduje wszystkie filmy do katalogu build/.
 # Wymaga plikow w wejscie/ (opis w README.md): plansza.jpg (jest w repo) + filmiki z TikToka (nie ma ich w repo).
 # Uzycie:  ./buduj.sh            - wszystkie filmy
-#          ./buduj.sh zduszony   - tylko jeden (nazwy: final alien2 glupca speedrun szewczyk edit kopia wieza zduszony carokann fastest legal magnus fischer tweenslop tweenfischer koniki)
+#          ./buduj.sh zduszony   - tylko jeden (nazwy: final alien2 glupca speedrun szewczyk edit kopia wieza zduszony carokann fastest legal magnus fischer tweenslop tweenfischer koniki silly)
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT=$(pwd)
@@ -133,6 +133,11 @@ fi
 # 17. Glupiutkie koniki (tweenslop bez zdjec): skoczki z trzesacymi sie oczami, skoki L, wlasny utwor z rzeniem (12,4 s)
 if want koniki; then
   python3 "$SRC/koniki.py" szachy_koniki.mp4
+fi
+
+# 18. Silly horse (mem): czarny skoczek w czapce ze smiglem i z lizakiem, zaslony, wlasna piosenka z kazoo (12,4 s)
+if want silly; then
+  python3 "$SRC/silly_horse.py" szachy_silly_horse.mp4
 fi
 
 rm -f baza_*.mp4

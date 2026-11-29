@@ -57,6 +57,7 @@ Czcionki (Inter Regular, SemiBold, Bold, ExtraBold, ExtraLight i DejaVu Sans Bol
 | `tweenslop` | `src/tweenslop.py` | `szachy_tweenslop_magnus.mp4` | styl „tweenslop” jak wzory `wejscie/tweenslop/t1–t6`: spokojny wstęp, drop, co takt inne tło (wzgórza, kalejdoskop, korytarz z szachownicą, plamy oleju, szybkie cięcia), wycinanki Magnusa i figur, wielkie oczy, piksele; własny utwór phonk/funk 130 BPM i własne tła z kodu | 13,4 s |
 | `tweenfischer` | `src/tweenslop.py fischer` | `szachy_tweenslop_fischer.mp4` | ten sam styl z Fischerem (cała postać z gazetą i teczką, wycinana modelem u2net_human_seg z rembg) i Spasskim jako drugą postacią, pierwszy takt na falującej fladze USA, własny utwór 140 BPM d-moll | 12,4 s |
 | `koniki` | `src/koniki.py` (+ `src/slop.py`) | `szachy_koniki.mp4` | głupiutkie koniki w stylu tweenslop: skoczki z planszy z trzęsącymi się oczami i jęzorem, skoki ruchem konika (L) po szachownicy, kalejdoskop, parada, wielka głowa, mnożenie; własny utwór 140 BPM z kopytami, „boing” i rżeniem | 12,4 s |
+| `silly` | `src/silly_horse.py` | `szachy_silly_horse.mp4` | mem „silly horse”: czarny skoczek w czapce ze śmigłem i z tęczowym lizakiem (rysowane kodem), słoneczne zasłony, tweenslop; własna piosenka: kazoo + ukulele, phonk 140 BPM, gwizdek suwakowy, „slurp”, rżenie | 12,4 s |
 
 ## Narzędzia do nowych filmów
 
