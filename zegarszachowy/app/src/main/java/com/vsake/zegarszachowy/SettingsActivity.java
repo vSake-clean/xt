@@ -26,7 +26,7 @@ public class SettingsActivity extends Activity {
         super.onCreate(b);
         prefs = getSharedPreferences("clock", MODE_PRIVATE);
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(0xFF101418);
+        sv.setBackgroundColor(0xFF0B0F12);
         col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
@@ -38,25 +38,52 @@ public class SettingsActivity extends Activity {
         header("Tempo gry");
         label("Obecnie: " + cur.name + " (" + cur.describe() + ")");
 
+        String lastCat = "";
         LinearLayout row = null;
+        int inRow = 0;
         for (int i = 0; i < TimeControl.PRESETS.length; i++) {
-            if (i % 2 == 0) {
+            final TimeControl tc = TimeControl.PRESETS[i];
+            int sp = tc.name.indexOf(' ');
+            String cat = tc.name.substring(0, sp), label = tc.name.substring(sp + 1);
+            if (!cat.equals(lastCat)) {
+                if (row != null && inRow == 1) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+                sub(catTitle(cat));
+                lastCat = cat;
+                row = null;
+                inRow = 0;
+            }
+            if (row == null || inRow == 2) {
                 row = new LinearLayout(this);
                 col.addView(row);
+                inRow = 0;
             }
-            final TimeControl tc = TimeControl.PRESETS[i];
-            Button btn = new Button(this);
-            btn.setText(tc.name);
-            btn.setAllCaps(false);
-            btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            btn.setOnClickListener(new View.OnClickListener() {
+            boolean selected = tc.baseMs == cur.baseMs && tc.incMs == cur.incMs && tc.mode == cur.mode
+                    && tc.stageMoves == cur.stageMoves;
+            TextView card = new TextView(this);
+            android.text.SpannableString txt = new android.text.SpannableString(label + "\n" + tc.describe());
+            txt.setSpan(new android.text.style.RelativeSizeSpan(1.45f), 0, label.length(), 0);
+            txt.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, label.length(), 0);
+            txt.setSpan(new android.text.style.ForegroundColorSpan(0xCCFFFFFF), label.length(), txt.length(), 0);
+            card.setText(txt);
+            card.setTextColor(Color.WHITE);
+            card.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            card.setGravity(Gravity.CENTER);
+            card.setPadding(dp(6), dp(10), dp(6), dp(10));
+            int c = catColor(cat);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{c, darker(c)});
+            g.setCornerRadius(dp(16));
+            if (selected) g.setStroke(dp(3), Color.WHITE);
+            card.setBackground(g);
+            card.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { choose(tc); }
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(56), 1f);
-            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
-            row.addView(btn, lp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(76), 1f);
+            lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            row.addView(card, lp);
+            inRow++;
         }
-        if (TimeControl.PRESETS.length % 2 == 1) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        if (row != null && inRow == 1) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
 
         header("Własne tempo");
         final EditText min = field("Minuty na partię", cur.baseMs / 60000);
@@ -132,8 +159,44 @@ public class SettingsActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(s);
         t.setTextColor(0xFF81C784);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         t.setPadding(0, dp(18), 0, dp(6));
+        col.addView(t);
+    }
+
+    private static String catTitle(String cat) {
+        switch (cat) {
+            case "Bullet": return "⚡ Bullet – do 2 minut";
+            case "Blitz": return "🔥 Blitz – 3 do 5 minut";
+            case "Rapid": return "⏱ Rapid – 10 do 30 minut";
+            case "Klasyczne": return "♛ Klasyczne – turnieje";
+            case "FIDE": return "🏆 FIDE – dwa okresy";
+            default: return "⏳ Z opóźnieniem";
+        }
+    }
+
+    private static int catColor(String cat) {
+        switch (cat) {
+            case "Bullet": return 0xFFE53935;
+            case "Blitz": return 0xFFFB8C00;
+            case "Rapid": return 0xFF43A047;
+            case "Klasyczne": return 0xFF1E88E5;
+            case "FIDE": return 0xFF8E24AA;
+            default: return 0xFF00897B;
+        }
+    }
+
+    private static int darker(int c) {
+        return Color.rgb(Color.red(c) * 6 / 10, Color.green(c) * 6 / 10, Color.blue(c) * 6 / 10);
+    }
+
+    private void sub(String s) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        t.setPadding(dp(4), dp(12), 0, dp(2));
         col.addView(t);
     }
 

@@ -7,6 +7,8 @@ Telefon jako zegar szachowy na turniej: kładziesz go między graczami, każdy d
 - Gotowe tempa: bullet, blitz, rapid, klasyczne, FIDE 90'/40 ruchów + 30' z dodatkiem 30".
 - Własne tempo: minuty i sekundy, dodatek Fischera, Bronstein lub opóźnienie (delay), opcjonalny drugi okres po X ruchach.
 - Licznik ruchów, dziesiąte części sekundy poniżej 20 s, kolor ostrzegawczy poniżej 10 s, sygnał przy upadku flagi.
+- Podpisy na ekranie: ♔ BIAŁE / ♚ CZARNE, status (TWÓJ RUCH, CZEKA, PAUZA, MAŁO CZASU, CZAS MINĄŁ, WYGRANA), pasek pozostałego czasu, kafelki RUCHY, TEN RUCH / OSTATNI RUCH, DODATEK / DO KONTROLI.
+- Kolorowe tła z gradientem, migający status, animacja dotknięcia, przyciski z opisami, ekran pomocy (?) przy pierwszym uruchomieniu.
 - ⏸ pauza (np. dla sędziego), ± korekta czasu i liczby ruchów, ↺ nowa partia, ⚙ tempo, 🔊 dźwięk.
 - Czas liczy się od zegara systemowego, więc nie gubi się, gdy aplikacja zostanie zamknięta lub zminimalizowana.
 

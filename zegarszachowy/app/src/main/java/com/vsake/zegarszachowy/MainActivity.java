@@ -1,5 +1,7 @@
 package com.vsake.zegarszachowy;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -8,6 +10,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Build;
@@ -35,7 +38,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     static final int REQ_SETTINGS = 1;
     static final int C_IDLE = 0xFF37474F, C_ACTIVE = 0xFF2E7D32, C_PAUSED = 0xFFF9A825,
-            C_FLAG = 0xFFB71C1C, C_LOW = 0xFFE65100, C_BAR = 0xFF101418;
+            C_FLAG = 0xFFB71C1C, C_LOW = 0xFFE65100, C_BAR = 0xFF0B0F12;
 
     private SharedPreferences prefs;
     private ChessClock clock;
@@ -55,29 +58,104 @@ public class MainActivity extends Activity {
         }
     };
 
+    /** Pasek pozostałego czasu. */
+    static class Progress extends View {
+        float value = 1f;
+        int color = Color.WHITE;
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Progress(Context c) { super(c); }
+        void set(float v, int c) {
+            v = Math.max(0f, Math.min(1f, v));
+            if (Math.abs(v - value) > 0.001f || c != color) { value = v; color = c; invalidate(); }
+        }
+        @Override protected void onDraw(android.graphics.Canvas cv) {
+            float h = getHeight(), r = h / 2f;
+            paint.setColor(0x33FFFFFF);
+            cv.drawRoundRect(new android.graphics.RectF(0, 0, getWidth(), h), r, r, paint);
+            paint.setColor(color);
+            cv.drawRoundRect(new android.graphics.RectF(0, 0, Math.max(h, getWidth() * value), h), r, r, paint);
+        }
+    }
+
     class Panel {
         final int player;
         final FrameLayout root;
-        final TextView time, info, top;
-        String lastText = "";
+        final TextView name, status, time, caption, hint;
+        final TextView[] statVal = new TextView[3], statCap = new TextView[3];
+        final LinearLayout stats;
+        final Progress progress;
+        final GradientDrawable bg = new GradientDrawable();
+        ObjectAnimator pulse;
+        String lastText = "", lastStatus = "";
+        int lastBg = 0;
 
         Panel(Context ctx, int player) {
             this.player = player;
             root = new FrameLayout(ctx);
+            bg.setCornerRadius(dp(22));
+            bg.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+            root.setBackground(bg);
             LinearLayout col = new LinearLayout(ctx);
             col.setOrientation(LinearLayout.VERTICAL);
-            col.setGravity(Gravity.CENTER);
-            top = text(ctx, 18);
+            col.setPadding(dp(18), dp(14), dp(18), dp(14));
+
+            LinearLayout head = new LinearLayout(ctx);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            name = text(ctx, 22, true);
+            name.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            status = text(ctx, 14, true);
+            status.setPadding(dp(12), dp(5), dp(12), dp(5));
+            GradientDrawable chip = new GradientDrawable();
+            chip.setCornerRadius(dp(30));
+            chip.setColor(0x40000000);
+            status.setBackground(chip);
+            status.setLetterSpacing(0.08f);
+            head.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+            head.addView(status, new LinearLayout.LayoutParams(-2, -2));
+            col.addView(head, wrap());
+
+            col.addView(new View(ctx), new LinearLayout.LayoutParams(-1, 0, 1f));
             time = new TextView(ctx);
             time.setGravity(Gravity.CENTER);
             time.setTextColor(Color.WHITE);
-            time.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            time.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
             time.setIncludeFontPadding(false);
-            if (Build.VERSION.SDK_INT >= 21) time.setFontFeatureSettings("tnum");
-            info = text(ctx, 18);
-            col.addView(top, wrap());
+            time.setFontFeatureSettings("tnum");
+            time.setShadowLayer(dp(6), 0, dp(2), 0x55000000);
             col.addView(time, wrap());
-            col.addView(info, wrap());
+            caption = text(ctx, 13, false);
+            caption.setLetterSpacing(0.15f);
+            col.addView(caption, wrap());
+            progress = new Progress(ctx);
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, dp(8));
+            pl.setMargins(dp(10), dp(10), dp(10), 0);
+            col.addView(progress, pl);
+            hint = text(ctx, 16, false);
+            hint.setPadding(0, dp(10), 0, 0);
+            col.addView(hint, wrap());
+            col.addView(new View(ctx), new LinearLayout.LayoutParams(-1, 0, 1f));
+
+            stats = new LinearLayout(ctx);
+            for (int i = 0; i < 3; i++) {
+                LinearLayout c = new LinearLayout(ctx);
+                c.setOrientation(LinearLayout.VERTICAL);
+                c.setGravity(Gravity.CENTER);
+                statVal[i] = text(ctx, 20, true);
+                statCap[i] = text(ctx, 10, false);
+                statCap[i].setLetterSpacing(0.1f);
+                c.addView(statVal[i]);
+                c.addView(statCap[i]);
+                GradientDrawable cb = new GradientDrawable();
+                cb.setCornerRadius(dp(12));
+                cb.setColor(0x26000000);
+                c.setBackground(cb);
+                c.setPadding(0, dp(6), 0, dp(6));
+                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -2, 1f);
+                sl.setMargins(dp(3), 0, dp(3), 0);
+                stats.addView(c, sl);
+            }
+            col.addView(stats, wrap());
+
             root.addView(col, new FrameLayout.LayoutParams(-1, -1));
             root.setOnTouchListener(new View.OnTouchListener() {
                 @Override public boolean onTouch(View v, MotionEvent e) {
@@ -88,6 +166,39 @@ public class MainActivity extends Activity {
             if (player == 0) root.setRotation(180f);
         }
 
+        void setBg(int top, int bottom) {
+            if (lastBg == top) return;
+            lastBg = top;
+            bg.setColors(new int[]{top, bottom});
+        }
+
+        void setStatus(String s, boolean blink) {
+            if (s.equals(lastStatus)) return;
+            lastStatus = s;
+            status.setText(s);
+            status.setVisibility(s.isEmpty() ? View.INVISIBLE : View.VISIBLE);
+            if (pulse != null) { pulse.cancel(); pulse = null; }
+            status.setAlpha(1f);
+            if (blink) {
+                pulse = ObjectAnimator.ofFloat(status, "alpha", 1f, 0.35f);
+                pulse.setDuration(650);
+                pulse.setRepeatMode(ValueAnimator.REVERSE);
+                pulse.setRepeatCount(ValueAnimator.INFINITE);
+                pulse.start();
+            }
+        }
+
+        void stat(int i, String val, String cap) {
+            statVal[i].setText(val);
+            statCap[i].setText(cap);
+        }
+
+        void bounce() {
+            root.animate().scaleX(0.96f).scaleY(0.96f).setDuration(60).withEndAction(new Runnable() {
+                @Override public void run() { root.animate().scaleX(1f).scaleY(1f).setDuration(120).start(); }
+            }).start();
+        }
+
         void setTime(String s, int color) {
             time.setTextColor(color);
             if (s.length() != lastText.length()) fit(s);
@@ -96,23 +207,24 @@ public class MainActivity extends Activity {
         }
 
         void fit(String s) {
-            int w = root.getWidth(), h = root.getHeight();
-            if (w == 0 || h == 0) { lastText = ""; return; }
+            int w = root.getWidth() - dp(36), h = root.getHeight();
+            if (w <= 0 || h == 0) { lastText = ""; return; }
             Paint p = new Paint();
             p.setTypeface(time.getTypeface());
             p.setTextSize(100);
-            if (Build.VERSION.SDK_INT >= 21) p.setFontFeatureSettings("tnum");
-            float byW = (w * 0.92f) / p.measureText(s) * 100f;
-            float byH = h * 0.55f;
+            p.setFontFeatureSettings("tnum");
+            float byW = (w * 0.95f) / p.measureText(s) * 100f;
+            float byH = h * 0.36f;
             time.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.min(byW, byH));
         }
     }
 
-    private static TextView text(Context ctx, int sp) {
+    private static TextView text(Context ctx, int sp, boolean bold) {
         TextView t = new TextView(ctx);
         t.setGravity(Gravity.CENTER);
-        t.setTextColor(0xDDFFFFFF);
+        t.setTextColor(Color.WHITE);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         return t;
     }
 
@@ -139,13 +251,17 @@ public class MainActivity extends Activity {
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackgroundColor(C_BAR);
-        btnPause = barButton(bar, "⏸");
-        Button btnReset = barButton(bar, "↺");
-        btnEdit = barButton(bar, "±");
-        Button btnSet = barButton(bar, "⚙");
-        btnSound = barButton(bar, "");
-
+        btnPause = barButton(bar, "⏸", "Pauza");
+        Button btnReset = barButton(bar, "↺", "Nowa");
+        btnEdit = barButton(bar, "±", "Korekta");
+        Button btnSet = barButton(bar, "⚙", "Tempo");
+        btnSound = barButton(bar, "🔊", "Dźwięk");
+        Button btnHelp = barButton(bar, "?", "Pomoc");
+        btnHelp.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showHelp(); }
+        });
         btnPause.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { togglePause(); }
         });
@@ -167,10 +283,10 @@ public class MainActivity extends Activity {
         });
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1f);
-        int m = dp(3);
+        int m = dp(6);
         lp.setMargins(m, m, m, m);
         main.addView(panels[0].root, lp);
-        main.addView(bar, new LinearLayout.LayoutParams(-1, dp(64)));
+        main.addView(bar, new LinearLayout.LayoutParams(-1, dp(70)));
         LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(-1, 0, 1f);
         lp2.setMargins(m, m, m, m);
         main.addView(panels[1].root, lp2);
@@ -185,18 +301,51 @@ public class MainActivity extends Activity {
         });
         refresh();
         if (clock.running()) handler.post(ticker);
+        if (!prefs.getBoolean("help_seen", false)) {
+            prefs.edit().putBoolean("help_seen", true).apply();
+            showHelp();
+        }
     }
 
-    private Button barButton(LinearLayout bar, String label) {
+    private void showHelp() {
+        pauseIfRunning();
+        new AlertDialog.Builder(this)
+                .setTitle("Jak używać zegara")
+                .setMessage("♟ START\nPołóż telefon między graczami. Gracz z CZARNYMI dotyka swojej połowy – rusza zegar BIAŁYCH. "
+                        + "Od tej chwili każdy po swoim ruchu dotyka swojej połowy ekranu.\n\n"
+                        + "🎨 KOLORY\nZielony – twój ruch, czas płynie.\nSzary – czekasz na ruch przeciwnika.\n"
+                        + "Pomarańczowy, miga – zostało mniej niż 10 s.\nŻółty – pauza.\nCzerwony – czas minął (flaga).\n\n"
+                        + "🔢 CO POKAZUJE EKRAN\nDuże cyfry – pozostały czas (poniżej 20 s z dziesiątymi częściami sekundy).\n"
+                        + "Pasek – ile zostało z czasu początkowego.\nRUCHY – ile ruchów wykonałeś.\n"
+                        + "TEN RUCH / OSTATNI RUCH – jak długo myślisz teraz / ile trwał twój poprzedni ruch.\n"
+                        + "DODATEK / DO KONTROLI – dodatek za ruch albo ile ruchów zostało do kontroli czasu.\n\n"
+                        + "🔘 PRZYCISKI\n⏸ Pauza – zatrzymuje zegar (np. wezwanie sędziego).\n↺ Nowa – nowa partia.\n"
+                        + "± Korekta – ręczna zmiana czasu i liczby ruchów.\n⚙ Tempo – wybór tempa gry.\n🔊 Dźwięk – włącz/wyłącz.\n\n"
+                        + "Ekran nie gaśnie, a czas liczy się dalej nawet po zamknięciu aplikacji.")
+                .setPositiveButton("Rozumiem", null)
+                .show();
+    }
+
+    private Button barButton(LinearLayout bar, String icon, String label) {
         Button b = new Button(this);
-        b.setText(label);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        b.setAllCaps(false);
         b.setTextColor(Color.WHITE);
         b.setBackgroundColor(Color.TRANSPARENT);
-        b.setAllCaps(false);
         b.setPadding(0, 0, 0, 0);
+        b.setTag(label);
+        setBarText(b, icon);
         bar.addView(b, new LinearLayout.LayoutParams(0, -1, 1f));
         return b;
+    }
+
+    private void setBarText(Button b, String icon) {
+        String label = (String) b.getTag();
+        android.text.SpannableString sp = new android.text.SpannableString(icon + "\n" + label);
+        sp.setSpan(new android.text.style.RelativeSizeSpan(1.9f), 0, icon.length(), 0);
+        sp.setSpan(new android.text.style.ForegroundColorSpan(0xFF90A4AE), icon.length(), sp.length(), 0);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        b.setLineSpacing(0, 0.9f);
+        b.setText(sp);
     }
 
     private int dp(int v) {
@@ -213,6 +362,7 @@ public class MainActivity extends Activity {
         if (!clock.press(p, now)) return;
         if (clock.flagged != ChessClock.NONE) { onFlag(); refresh(); return; }
         feedback();
+        panels[p].bounce();
         handler.removeCallbacks(ticker);
         handler.post(ticker);
         if (!wasStarted) refresh();
@@ -359,47 +509,96 @@ public class MainActivity extends Activity {
         return String.format(Locale.US, "%d:%02d", s / 60, s % 60);
     }
 
+    private static String fmtShort(long ms) {
+        long s = ms / 1000;
+        if (s >= 3600) return String.format(Locale.US, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
+        return String.format(Locale.US, "%d:%02d", s / 60, s % 60);
+    }
+
     private void refresh() {
         long now = SystemClock.elapsedRealtime();
+        boolean blinkOn = (now / 400) % 2 == 0;
+        TimeControl tc = clock.tc;
         for (int p = 0; p < 2; p++) {
             Panel pn = panels[p];
             long ms = clock.display(p, now);
-            int bg, fg = Color.WHITE;
             boolean isActive = clock.active == p;
-            if (clock.flagged == p) bg = C_FLAG;
-            else if (isActive && clock.paused) { bg = C_PAUSED; fg = 0xFF1B1B1B; }
-            else if (isActive) bg = ms < 10000 ? C_LOW : C_ACTIVE;
-            else { bg = C_IDLE; fg = 0xFFB0BEC5; }
-            pn.root.setBackgroundColor(bg);
-            pn.setTime(fmt(ms), fg);
-            pn.info.setTextColor(fg);
-            pn.top.setTextColor(fg);
-
-            String top;
-            if (clock.flagged == p) top = "CZAS MINĄŁ";
-            else if (clock.flagged != ChessClock.NONE) top = "Wygrana na czas";
-            else if (!clock.started()) top = clock.tc.describe();
-            else if (isActive && clock.paused) top = "PAUZA";
-            else top = "";
-            pn.top.setText(top);
-
-            StringBuilder info = new StringBuilder();
-            if (!clock.started()) {
-                info.append("Czarne: dotknij swojej strony,\naby uruchomić zegar białych");
+            int fg = Color.WHITE;
+            String status, caption = "POZOSTAŁY CZAS";
+            boolean blink = false;
+            if (clock.flagged == p) {
+                pn.setBg(0xFFE53935, 0xFF7F0000); status = "⚑ CZAS MINĄŁ"; caption = "PRZEGRANA NA CZAS";
+            } else if (clock.flagged != ChessClock.NONE) {
+                pn.setBg(0xFF5C6BC0, 0xFF283593); status = "🏆 WYGRANA"; caption = "PRZECIWNIKOWI SKOŃCZYŁ SIĘ CZAS";
+            } else if (!clock.started()) {
+                pn.setBg(0xFF455A64, 0xFF263238); status = "GOTOWY"; caption = "CZAS NA PARTIĘ";
+            } else if (isActive && clock.paused) {
+                pn.setBg(0xFFFFCA28, 0xFFFF8F00); fg = 0xFF212121; status = "⏸ PAUZA";
+            } else if (isActive && ms < 10000) {
+                pn.setBg(blinkOn ? 0xFFFF7043 : 0xFFE64A19, 0xFFBF360C); status = "⚠ MAŁO CZASU"; blink = true;
+            } else if (isActive) {
+                pn.setBg(0xFF43A047, 0xFF1B5E20); status = "▶ TWÓJ RUCH"; blink = true;
             } else {
-                info.append("Ruchy: ").append(clock.moves[p]);
-                long dl = clock.delayLeft(p, now);
-                if (dl > 0) info.append("   opóźn. ").append((dl + 999) / 1000).append("s");
-                TimeControl tc = clock.tc;
-                if (tc.stageMoves > 0 && clock.moves[p] < tc.stageMoves)
-                    info.append("   do kontroli: ").append(tc.stageMoves - clock.moves[p]);
+                pn.setBg(0xFF37474F, 0xFF1E272C); fg = 0xFFB0BEC5; status = "CZEKA";
             }
-            pn.info.setText(info);
+            pn.setStatus(status, blink);
+            pn.status.setTextColor(fg);
+            pn.setTime(fmt(ms), fg);
+            pn.caption.setTextColor(fg);
+            pn.caption.setText(caption);
+            pn.caption.setAlpha(0.7f);
+
+            String who;
+            if (clock.white == ChessClock.NONE) who = p == 0 ? "Gracz 1" : "Gracz 2";
+            else who = clock.white == p ? "♔  BIAŁE" : "♚  CZARNE";
+            pn.name.setText(who);
+            pn.name.setTextColor(fg);
+
+            long ref = Math.max(tc.baseMs, 1);
+            if (tc.stageMoves > 0 && clock.moves[p] >= tc.stageMoves) ref = Math.max(ref, tc.stageMs);
+            pn.progress.set(ms / (float) ref, fg);
+
+            if (!clock.started()) {
+                pn.hint.setVisibility(View.VISIBLE);
+                pn.hint.setText("Grasz czarnymi? Dotknij tutaj,\naby uruchomić zegar białych");
+                pn.hint.setTextColor(fg);
+                pn.stats.setVisibility(View.VISIBLE);
+                pn.stat(0, tc.name.replaceAll("^\\S+ ", ""), "TEMPO");
+                pn.stat(1, incText(tc), incCap(tc));
+                pn.stat(2, tc.stageMoves > 0 ? "+" + tc.stageMs / 60000 + "'" : "—",
+                        tc.stageMoves > 0 ? "PO " + tc.stageMoves + " RUCHACH" : "DRUGI OKRES");
+            } else {
+                pn.hint.setVisibility(View.GONE);
+                pn.stat(0, String.valueOf(clock.moves[p]), "RUCHY");
+                if (isActive && clock.flagged == ChessClock.NONE)
+                    pn.stat(1, fmtShort(clock.thinking(p, now)), "TEN RUCH");
+                else
+                    pn.stat(1, clock.moves[p] > 0 ? fmtShort(clock.lastMove[p]) : "—", "OSTATNI RUCH");
+                long dl = clock.delayLeft(p, now);
+                if (dl > 0) pn.stat(2, (dl + 999) / 1000 + "s", "OPÓŹNIENIE");
+                else if (tc.stageMoves > 0 && clock.moves[p] < tc.stageMoves)
+                    pn.stat(2, String.valueOf(tc.stageMoves - clock.moves[p]), "DO KONTROLI");
+                else pn.stat(2, incText(tc), incCap(tc));
+            }
+            for (int i = 0; i < 3; i++) { pn.statVal[i].setTextColor(fg); pn.statCap[i].setTextColor(fg); pn.statCap[i].setAlpha(0.7f); }
         }
-        btnPause.setText(clock.paused ? "▶" : "⏸");
+        setBarText(btnPause, clock.paused ? "▶" : "⏸");
+        btnPause.setTag(clock.paused ? "Wznów" : "Pauza");
+        setBarText(btnPause, clock.paused ? "▶" : "⏸");
         btnPause.setEnabled(clock.running() || clock.paused);
         btnPause.setAlpha(btnPause.isEnabled() ? 1f : 0.35f);
-        btnSound.setText(sound ? "🔊" : "🔇");
+        setBarText(btnSound, sound ? "🔊" : "🔇");
+    }
+
+    private static String incText(TimeControl tc) {
+        return tc.incMs > 0 ? "+" + tc.incMs / 1000 + "s" : "—";
+    }
+
+    private static String incCap(TimeControl tc) {
+        if (tc.incMs == 0) return "BEZ DODATKU";
+        if (tc.mode == TimeControl.BRONSTEIN) return "BRONSTEIN";
+        if (tc.mode == TimeControl.DELAY) return "OPÓŹNIENIE";
+        return "DODATEK";
     }
 
     private void saveState() {

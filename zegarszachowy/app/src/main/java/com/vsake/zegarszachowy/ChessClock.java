@@ -9,6 +9,8 @@ public class ChessClock {
     public TimeControl tc;
     public final long[] remain = new long[2];
     public final int[] moves = new int[2];
+    public final long[] lastMove = new long[2]; // czas ostatniego ruchu
+    public int white = NONE;       // który gracz ma białe (ustalane przy starcie)
     public int active = NONE;      // czyj zegar chodzi
     public boolean paused;
     public int flagged = NONE;     // komu spadła flaga
@@ -23,6 +25,8 @@ public class ChessClock {
         this.tc = tc;
         remain[0] = remain[1] = tc.baseMs;
         moves[0] = moves[1] = 0;
+        lastMove[0] = lastMove[1] = 0;
+        white = NONE;
         active = NONE;
         paused = false;
         flagged = NONE;
@@ -30,6 +34,11 @@ public class ChessClock {
     }
 
     public boolean started() { return active != NONE || flagged != NONE; }
+    /** Czas bieżącego ruchu gracza p. */
+    public long thinking(int p, long now) {
+        return p == active && flagged == NONE ? turnElapsed(now) : 0;
+    }
+
     public boolean running() { return active != NONE && !paused && flagged == NONE; }
 
     private long turnElapsed(long now) {
@@ -67,6 +76,7 @@ public class ChessClock {
         if (flagged != NONE || paused) return false;
         if (active == NONE) {          // start: grający czarnymi uruchamia zegar białych
             active = 1 - p;
+            white = 1 - p;
             turnUsed = 0;
             segStart = now;
             return true;
@@ -78,6 +88,7 @@ public class ChessClock {
         if (tc.mode == TimeControl.FISCHER) r += tc.incMs;
         else if (tc.mode == TimeControl.BRONSTEIN) r += Math.min(used, tc.incMs);
         moves[p]++;
+        lastMove[p] = used;
         if (tc.stageMoves > 0 && moves[p] == tc.stageMoves) r += tc.stageMs;
         remain[p] = r;
         active = 1 - p;
@@ -111,7 +122,8 @@ public class ChessClock {
                 .putInt("c_m0", moves[0]).putInt("c_m1", moves[1])
                 .putInt("c_active", active).putBoolean("c_paused", paused)
                 .putInt("c_flag", flagged).putLong("c_used", turnElapsed(now))
-                .putLong("c_now", now).putBoolean("c_saved", true);
+                .putLong("c_now", now).putInt("c_white", white)
+                .putLong("c_l0", lastMove[0]).putLong("c_l1", lastMove[1]).putBoolean("c_saved", true);
     }
 
     public void load(SharedPreferences p, long now) {
@@ -124,6 +136,9 @@ public class ChessClock {
         paused = p.getBoolean("c_paused", false);
         flagged = p.getInt("c_flag", NONE);
         turnUsed = p.getLong("c_used", 0);
+        white = p.getInt("c_white", active == NONE ? NONE : active);
+        lastMove[0] = p.getLong("c_l0", 0);
+        lastMove[1] = p.getLong("c_l1", 0);
         long savedNow = p.getLong("c_now", now);
         if (running()) {
             if (savedNow <= now) {
