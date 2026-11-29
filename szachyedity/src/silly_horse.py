@@ -20,114 +20,118 @@ END = SEC[5]
 DUR = END + 3 * B
 NF = int(round(DUR * FPS))
 
-# =============================== 1. postac ===============================
-K = 540                                   # skoczek 540 px
-PL, PT, PR, PB = 90, 80, 30, 30          # marginesy na lizak (lewo) i smiglo (gora)
+# =============================== 1. postac (HD) ===============================
+# Skoczek: figura_hd.piece_hd (ostry, "wektorowy" skoczek z naszej planszy). Czapka, lizak, patyk i smiglo rysowane
+# w podwojnej rozdzielczosci i zmniejszane z antyaliasingiem (PIL nie wygladza krawedzi ksztaltow).
+import figura_hd
+K = 1000                                  # bok skoczka w px (projekt byl w skali 540 -> Q)
+Q = K / 540
+PL, PT, PR, PB = int(90 * Q), int(80 * Q), int(30 * Q), int(30 * Q)
 CW, CH = PL + K + PR, PT + K + PB
 def X(kx): return PL + kx * K
 def Y(ky): return PT + ky * K
 INK = (28, 28, 28, 255)
 
-def knight_img():
-    rgb, a = SPR['bN']
-    im = Image.fromarray(np.dstack([rgb, a * 255]).clip(0, 255).astype(np.uint8), 'RGBA').resize((K, K), Image.LANCZOS)
-    al = np.asarray(im.getchannel('A')).astype(float) / 255
-    a2 = np.clip((al - .5) * 6 + .5, 0, 1)
-    arr = np.asarray(im).astype(float).copy()
-    edge = ~ndimage.binary_erosion(a2 > .9, iterations=3)           # pas krawedzi: ciemny kontur zamiast zieleni z planszy
-    arr[edge, :3] = (40, 40, 40)
-    arr[..., 3] = a2 * 255
-    return Image.fromarray(arr.clip(0, 255).astype(np.uint8), 'RGBA').filter(ImageFilter.UnsharpMask(3, 120, 2))
+class Plotno2x:                                 # plotno 2x dla prostokata (x0, y0, x1, y1) w pikselach wyniku
+    def __init__(self, x0, y0, x1, y1):
+        self.x0, self.y0, self.w, self.h = int(x0), int(y0), int(x1 - x0), int(y1 - y0)
+        self.im = Image.new('RGBA', (self.w * 2, self.h * 2), (0, 0, 0, 0)); self.d = ImageDraw.Draw(self.im)
+    def P(self, x, y): return ((x - self.x0) * 2, (y - self.y0) * 2)
+    def box(self, x0, y0, x1, y1): return (*self.P(x0, y0), *self.P(x1, y1))
+    def W(self, w): return max(1, int(round(w * 2 * Q)))
+    def onto(self, base): base.alpha_composite(self.im.resize((self.w, self.h), Image.LANCZOS), (self.x0, self.y0))
 
 def cap_layer():                          # czapka: kopula z 3 klinow (zolty, niebieski, zielony) + czerwony daszek
-    lay = Image.new('RGBA', (CW, CH), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
-    # daszek (pod kopula), lekko w dol z przodu
+    c = Plotno2x(0, 0, CW, CH); d = c.d
     vc, vr = (X(.33), Y(.235)), (.165 * K, .052 * K)
-    pts = [(vc[0] + vr[0] * math.cos(a_) * math.cos(-.12) - vr[1] * math.sin(a_) * math.sin(-.12),
-            vc[1] + vr[0] * math.cos(a_) * math.sin(-.12) + vr[1] * math.sin(a_) * math.cos(-.12)) for a_ in np.linspace(0, 2 * math.pi, 60)]
-    d.polygon(pts, fill=(222, 34, 40, 255), outline=INK, width=6)
-    under = [(x, y) for x, y in pts if y > vc[1] + 2]
-    if len(under) > 2: d.line(under, fill=(160, 18, 26, 255), width=7)
-    # kopula: polkula, kliny wedlug "dlugosci geograficznej"
-    cx, cy, rx, ry = X(.5), Y(.25), .165 * K, .2 * K
-    yy, xx = np.mgrid[0:CH, 0:CW].astype(float)
+    pts = [c.P(vc[0] + vr[0] * math.cos(a_) * math.cos(-.12) - vr[1] * math.sin(a_) * math.sin(-.12),
+               vc[1] + vr[0] * math.cos(a_) * math.sin(-.12) + vr[1] * math.sin(a_) * math.cos(-.12)) for a_ in np.linspace(0, 2 * math.pi, 120)]
+    d.polygon(pts, fill=(222, 34, 40, 255))
+    under = [q for q in pts if q[1] > c.P(0, vc[1])[1] + 4]
+    if len(under) > 2: d.line(under, fill=(160, 18, 26, 255), width=c.W(7))
+    d.line(pts + [pts[0]], fill=INK, width=c.W(6), joint='curve')
+    cx, cy, rx, ry = X(.5) * 2, Y(.25) * 2, .165 * K * 2, .2 * K * 2       # kopula liczona na siatce 2x
+    yy, xx = np.mgrid[0:CH * 2, 0:CW * 2].astype(np.float32)
     v = (cy - yy) / ry; cl = np.sqrt(np.clip(1 - v ** 2, 1e-6, 1))
     sl = (xx - cx) / (rx * cl)
     m = (v >= 0) & (np.abs(sl) <= 1) & (v <= 1)
-    col = np.zeros((CH, CW, 4))
-    for lo, hi, c in ((-1.01, -.3, (255, 221, 0)), (-.3, .3, (30, 144, 230)), (.3, 1.01, (40, 175, 60))):
-        sel = m & (sl >= lo) & (sl < hi)
-        col[sel, :3] = c
-    shade = (.78 + .3 * cl * (1 - .35 * (sl + .6) ** 2).clip(.4, 1))[..., None]          # swiatlo z lewej gory
+    col = np.zeros((CH * 2, CW * 2, 4), np.float32)
+    for lo, hi, cc in ((-1.01, -.3, (255, 221, 0)), (-.3, .3, (30, 144, 230)), (.3, 1.01, (40, 175, 60))):
+        col[m & (sl >= lo) & (sl < hi), :3] = cc
+    shade = (.78 + .3 * cl * (1 - .35 * (sl + .6) ** 2).clip(.4, 1))[..., None]
     col[..., :3] = np.clip(col[..., :3] * shade, 0, 255); col[m, 3] = 255
     seam = m & ((np.abs(sl + .3) < .035 / cl) | (np.abs(sl - .3) < .035 / cl))
     col[seam, :3] = 28
-    ring = ndimage.binary_dilation(m, iterations=6) & ~m
+    ring = ndimage.binary_dilation(m, iterations=int(12 * Q)) & ~m
     col[ring] = (28, 28, 28, 255)
-    dome = Image.fromarray(col.astype(np.uint8), 'RGBA')
-    lay.alpha_composite(dome)
-    d = ImageDraw.Draw(lay)
-    d.ellipse((cx - 9, cy - ry - 9, cx + 9, cy - ry + 9), fill=(222, 34, 40, 255), outline=INK, width=4)   # guzik
+    c.im.alpha_composite(Image.fromarray(col.astype(np.uint8), 'RGBA'))
+    r9 = 9 * Q
+    d.ellipse(c.box(X(.5) - r9, Y(.25) - .2 * K - r9, X(.5) + r9, Y(.25) - .2 * K + r9), fill=(222, 34, 40, 255), outline=INK, width=c.W(4))
+    lay = Image.new('RGBA', (CW, CH), (0, 0, 0, 0)); c.onto(lay)
     return lay
 
-def candy_img(R=76):                      # teczowy lizak (spirala)
-    n = 2 * R + 10
+def candy_img(R=76 * Q):                  # teczowy lizak-wiatraczek (liczony 2x, zmniejszany)
+    R2 = R * 2; n = int(2 * R2 + 12)
     yy, xx = np.mgrid[0:n, 0:n].astype(float) - n / 2
     r = np.hypot(xx, yy); th = np.arctan2(yy, xx)
     pal = np.array([(235, 40, 45), (255, 140, 0), (255, 225, 30), (70, 200, 70), (40, 190, 235), (60, 90, 230), (255, 120, 190), (255, 255, 255)], float)
-    idx = (np.floor((th / (2 * math.pi) + .9 * (r / R) ** .8) * 8) % 8).astype(int)     # wiatraczek: ok. pol obrotu od srodka
-    rgb = pal[idx] * (1 - .18 * (r / R) ** 2)[..., None]
-    a = np.where(r <= R, 255, 0); rgb[(r > R - 6) & (r <= R)] = 28
-    sw = (np.abs(((th / (2 * math.pi) + .9 * (r / R) ** .8) * 8) % 1) < .05) & (r < R - 6) & (r > 6)
-    rgb[sw] = rgb[sw] * .55                                                               # cienkie kreski miedzy kolorami
-    return Image.fromarray(np.dstack([rgb, a]).clip(0, 255).astype(np.uint8), 'RGBA')
+    sp = (th / (2 * math.pi) + .9 * (r / R2) ** .8) * 8
+    rgb = pal[(np.floor(sp) % 8).astype(int)] * (1 - .18 * (r / R2) ** 2)[..., None]
+    rim = 12 * Q
+    sw = (np.abs(sp % 1) < .05) & (r < R2 - rim) & (r > 10)
+    rgb[sw] = rgb[sw] * .55
+    rgb[(r > R2 - rim)] = 28
+    a = np.clip(R2 + .5 - r, 0, 1) * 255
+    im = Image.fromarray(np.dstack([rgb, a]).clip(0, 255).astype(np.uint8), 'RGBA')
+    return im.resize((n // 2, n // 2), Image.LANCZOS)
 
-KNIGHT = knight_img()
-STATIC = Image.new('RGBA', (CW, CH), (0, 0, 0, 0)); STATIC.alpha_composite(KNIGHT, (PL, PT))
+STATIC = Image.new('RGBA', (CW, CH), (0, 0, 0, 0)); STATIC.alpha_composite(figura_hd.piece_hd('bN', K), (PL, PT))
 STATIC.alpha_composite(cap_layer())
 CANDY = candy_img()
 APEX = (X(.5), Y(.25) - .2 * K)
 
-def horse(t, rev, lick=0.0, candy_rot=0.0, tongue=0.0):
-    """rev = obroty smigla (liczba), lick 0..1 = lizak przy pysku."""
-    im = STATIC.copy(); d = ImageDraw.Draw(im)
+def horse(t, rev, lick=0.0, candy_rot=0.0, tongue=0.0, blur=False):
+    """rev = obroty smigla (liczba), lick 0..1 = lizak przy pysku, blur = szybkie smiglo (rozmyty dysk)."""
+    im = STATIC.copy()
     dx, dy = .07 * K * lick, -.02 * K * lick
     CX0, CY0 = X(.09) + dx, Y(.55) + dy                         # srodek lizaka (przy pysku)
     s0, s1 = (CX0, CY0), (X(.33) + dx * .3, Y(.86))
-    d.line((s0, s1), fill=INK, width=20); d.line((s0, s1), fill=(250, 250, 250, 255), width=12)
-    d.ellipse((s1[0] - 9, s1[1] - 9, s1[0] + 9, s1[1] + 9), fill=(250, 250, 250, 255), outline=INK, width=3)
+    c = Plotno2x(0, Y(.3), X(.5), Y(.98)); d = c.d
+    d.line((*c.P(*s0), *c.P(*s1)), fill=INK, width=c.W(20)); d.line((*c.P(*s0), *c.P(*s1)), fill=(250, 250, 250, 255), width=c.W(12))
+    r9 = 9 * Q
+    d.ellipse(c.box(s1[0] - r9, s1[1] - r9, s1[0] + r9, s1[1] + r9), fill=(250, 250, 250, 255), outline=INK, width=c.W(3))
     if tongue > .05:                                  # jezor lize lizaka
         mx_, my_ = X(.2), Y(.56)
         tx, ty = mx_ - .07 * K * tongue, my_ - .01 * K * tongue
-        d.line((mx_, my_, tx, ty), fill=(240, 105, 140, 255), width=22)
-        d.ellipse((tx - 11, ty - 11, tx + 11, ty + 11), fill=(240, 105, 140, 255))
-    c = CANDY.rotate(candy_rot, resample=Image.BICUBIC)
-    im.alpha_composite(c, (int(CX0 - c.width / 2), int(CY0 - c.height / 2)))
-    # smiglo: trzonek w paski + dwie lopatki obracajace sie wokol osi pionowej
-    ax, ay = APEX; top = ay - .075 * K
+        d.line((*c.P(mx_, my_), *c.P(tx, ty)), fill=(240, 105, 140, 255), width=c.W(22))
+        r11 = 11 * Q; d.ellipse(c.box(tx - r11, ty - r11, tx + r11, ty + r11), fill=(240, 105, 140, 255))
+    c.onto(im)
+    cd = CANDY.rotate(candy_rot, resample=Image.BICUBIC)
+    im.alpha_composite(cd, (int(CX0 - cd.width / 2), int(CY0 - cd.height / 2)))
+    ax, ay = APEX; top = ay - .075 * K                # smiglo: trzonek w paski + 2 lopatki wokol osi pionowej
+    c = Plotno2x(X(.3), 0, X(.7), Y(.09)); d = c.d
     for k, colr in enumerate(((222, 34, 40), (255, 221, 0), (40, 175, 60))):
         y0 = ay - (k + 1) * (ay - top) / 3
-        d.rectangle((ax - 6, y0, ax + 6, y0 + (ay - top) / 3), fill=colr + (255,), outline=INK, width=2)
+        d.rectangle(c.box(ax - 6 * Q, y0, ax + 6 * Q, y0 + (ay - top) / 3), fill=colr + (255,), outline=INK, width=c.W(2))
     span, th = .14 * K, .03 * K
-    speed = rev  # tylko faza
     ph = 2 * math.pi * rev
     blades = [(math.cos(ph), math.sin(ph) > 0), (math.cos(ph + math.pi), math.sin(ph + math.pi) > 0)]
     for cosv, front in sorted(blades, key=lambda b_: b_[1]):          # tylna lopatka najpierw
-        L = span * cosv
-        x0, x1 = sorted((ax, ax + L))
-        if x1 - x0 < 4: x0, x1 = ax - 2, ax + 2
-        d.ellipse((x0, top - th, x1, top + th), fill=(40, 110, 230, 255) if front else (30, 80, 180, 255), outline=INK, width=4)
-    d.ellipse((ax - 8, top - 8, ax + 8, top + 8), fill=(40, 110, 230, 255), outline=INK, width=3)
+        x0, x1 = sorted((ax, ax + span * cosv))
+        if x1 - x0 < 6 * Q: x0, x1 = ax - 3 * Q, ax + 3 * Q
+        d.ellipse(c.box(x0, top - th, x1, top + th), fill=(40, 110, 230, 255) if front else (30, 80, 180, 255), outline=INK, width=c.W(4))
+    if blur:
+        d.ellipse(c.box(ax - span, top - .035 * K, ax + span, top + .035 * K), fill=(60, 130, 240, 110))
+    r8 = 8 * Q
+    d.ellipse(c.box(ax - r8, top - r8, ax + r8, top + r8), fill=(40, 110, 230, 255), outline=INK, width=c.W(3))
+    c.onto(im)
     return im
 
-def horse_blur(t, rev_rate, rev, **kw):   # szybkie smiglo: polprzezroczysty dysk zamiast pojedynczych lopatek
-    im = horse(t, rev, **kw)
-    if rev_rate > 5:
-        lay = Image.new('RGBA', im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
-        ax, ay = APEX; top = ay - .075 * K; span = .14 * K
-        d.ellipse((ax - span, top - .035 * K, ax + span, top + .035 * K), fill=(60, 130, 240, 110))
-        im.alpha_composite(lay)
-    return im
+def horse_blur(t, rev_rate, rev, **kw):
+    return horse(t, rev, blur=rev_rate > 5, **kw)
+
+def placeh(base, img, x, y, sx=1.0, sy=1.0, *a, **kw):   # skale w kodzie klatek sa w "starej" skali 540 px
+    place(base, img, x, y, sx / Q, sy / Q, *a, **kw)
 
 # =============================== 2. tla ===============================
 hw, hh = W // 2, H // 2
@@ -228,7 +232,7 @@ def frame(fi):
     if t < DROP:                                   # wstep: kolysze sie na zaslonach
         base = curtains(t)
         lift = 90 * max(0.0, (t - (DROP - B)) / B) ** 2
-        place(base, hz(candy_rot=-t * 40), W * .53, H * .5 - 12 * abs(math.sin(t / B * math.pi)) - lift, 1.6, 1.6, 5 * math.sin(t * 2.2))
+        placeh(base, hz(candy_rot=-t * 40), W * .53, H * .5 - 12 * abs(math.sin(t / B * math.pi)) - lift, 1.6, 1.6, 5 * math.sin(t * 2.2))
         if t > DROP - B: base = zoom_punch(base, 1 + .15 * (t - (DROP - B)) / B)
         return np.asarray(base.convert('RGB'))
     k = int(math.floor((t - DROP) / B)); u = (t - DROP - k * B) / B
@@ -239,16 +243,16 @@ def frame(fi):
         small = hz(candy_rot=-t * 200)
         for j in range(4):
             p = ((t - DROP) * .5 + j * .27) % 1.2 - .1
-            place(base, small, W * (1.1 - p * 1.25), H * (.85 - p * .75) + 60 * math.sin(t * 3 + j), .38, .38, (t * 260 + j * 90) % 360)
-        place(base, hz(candy_rot=-t * 200), W / 2, H * .55 - 170 * abs(math.sin(u * math.pi)), 1.45 * sx, 1.45 * sy, 8 * math.sin(u * 2 * math.pi))
+            placeh(base, small, W * (1.1 - p * 1.25), H * (.85 - p * .75) + 60 * math.sin(t * 3 + j), .38, .38, (t * 260 + j * 90) % 360)
+        placeh(base, hz(candy_rot=-t * 200), W / 2, H * .55 - 170 * abs(math.sin(u * math.pi)), 1.45 * sx, 1.45 * sy, 8 * math.sin(u * 2 * math.pi))
     elif sec == 1:                                 # kalejdoskop 8 konikow w czapkach
         col = TINTS[k % len(TINTS)]
         base = rays(t, col, tuple(int(c * .5) for c in col), 16)
         g = 45 * k + 45 * back(u / .4); h_ = hz(candy_rot=t * 300)
         for i in range(8):
             ang = math.radians(g + 45 * i)
-            place(base, h_, W / 2 + 410 * math.cos(ang), H / 2 + 410 * math.sin(ang), .5 * sx, .5 * sy, -(g + 45 * i) - 90)
-        place(base, h_, W / 2, H / 2, .8 * sy, .8 * sx, (t - SEC[1]) * 220)
+            placeh(base, h_, W / 2 + 410 * math.cos(ang), H / 2 + 410 * math.sin(ang), .5 * sx, .5 * sy, -(g + 45 * i) - 90)
+        placeh(base, h_, W / 2, H / 2, .8 * sy, .8 * sx, (t - SEC[1]) * 220)
     elif sec == 2:                                 # parada w korytarzu, ostatni bit zamrozony
         base = hallway(t)
         tt = min(t, SEC[2] + 3 * B)
@@ -256,31 +260,31 @@ def frame(fi):
         for i in range(6):
             ph = (uu + i * .5) % 1; hop = abs(math.sin(ph * math.pi))
             x = ((tt - SEC[2]) * 280 + i * 240) % (W + 420) - 210
-            place(base, h_, x, H * .8 - 230 * hop, .55, .55 * (1 + .15 * (1 - hop)), 10 * math.sin(tt * 9 + i), flip=True)
-        place(base, h_, W / 2, H * .5, 1.1 * sx, 1.1 * sy, 18 * math.sin(uu * 2 * math.pi))
+            placeh(base, h_, x, H * .8 - 230 * hop, .55, .55 * (1 + .15 * (1 - hop)), 10 * math.sin(tt * 9 + i), flip=True)
+        placeh(base, h_, W / 2, H * .5, 1.1 * sx, 1.1 * sy, 18 * math.sin(uu * 2 * math.pi))
     elif sec == 3:                                 # olej: wielki konik liza lizaka na kazdy bit
         base = oil(t)
         lick = math.exp(-((u - .55) / .2) ** 2)
         big = hz(lick=lick, tongue=lick, candy_rot=-t * 60)
         for i in range(4):
             ang = t * 2.2 + i * math.pi / 2
-            place(base, hz(candy_rot=t * 400), W / 2 + 430 * math.cos(ang), H * .5 + 650 * math.sin(ang), .36, .36, math.degrees(ang))
+            placeh(base, hz(candy_rot=t * 400), W / 2 + 430 * math.cos(ang), H * .5 + 650 * math.sin(ang), .36, .36, math.degrees(ang))
         sh = 18 * math.exp(-u * 6)
-        place(base, big, W * .55 + sh * math.sin(t * 80), H * .5 + sh * math.cos(t * 70), 1.85 * sx, 1.85 * sy, 6 * math.sin(t * 7))
+        placeh(base, big, W * .55 + sh * math.sin(t * 80), H * .5 + sh * math.cos(t * 70), 1.85 * sx, 1.85 * sy, 6 * math.sin(t * 7))
     elif sec == 4:                                 # mnozenie 1-2-4-8, co bit inne tlo
         j = k % 4
         base = [curtains(t), rays(t, (255, 150, 60), (150, 60, 200), 12), hallway(t), oil(t)][j]
         n = [1, 2, 4, 8][j]; cols = [1, 2, 2, 2][j]; rows = n // cols; sc = [1.4, 1.0, .78, .56][j]
         h_ = hz(candy_rot=t * 300)
         for i in range(n):
-            place(base, h_, W * (i % cols + .5) / cols, H * (.12 + .76 * (i // cols + .5) / rows), sc * sx, sc * sy,
+            placeh(base, h_, W * (i % cols + .5) / cols, H * (.12 + .76 * (i // cols + .5) / rows), sc * sx, sc * sy,
                   360 * back(u / .5) if j == 0 else 15 * math.sin(t * 8 + i), flip=(i + k) % 2 == 1)
         base = tint(base, TINTS[(k + 1) % len(TINTS)], .28)
     else:                                          # koniec: odlatuje na smigle w gore, zostaja zaslony
         v = (t - END) / (DUR - END)
         base = curtains(t)
         up = max(0.0, (v - .2) / .8)
-        place(base, hz(candy_rot=-t * 80), W * .53 + 60 * math.sin(t * 6) * up, H * .5 - 1900 * up ** 1.6, 1.5, 1.5, 8 * math.sin(t * 5) * up)
+        placeh(base, hz(candy_rot=-t * 80), W * .53 + 60 * math.sin(t * 6) * up, H * .5 - 1900 * up ** 1.6, 1.5, 1.5, 8 * math.sin(t * 5) * up)
     base = zoom_punch(base, 1 + .08 * math.exp(-u * 9))
     fr = np.asarray(base.convert('RGB')).astype(float)
     tb = (t - DROP) % (4 * B)

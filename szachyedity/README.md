@@ -66,6 +66,7 @@ Czcionki (Inter Regular, SemiBold, Bold, ExtraBold, ExtraLight i DejaVu Sans Bol
 
 ## Pozostałe pliki
 
+- `src/figura_hd.py`: ostra figura w dużej rozdzielczości (np. 1000 px) z małej figury ze zrzutu (135 px): płaskie kolory (k-średnie), wygładzone granice, pełny kontur przy krawędzi. Używaj zawsze, gdy figura jest duża w kadrze (zwykłe powiększenie daje rozmazanego, poszarpanego konia).
 - `src/kolaz.py`: narzędzia do editów-kolaży (czarno-białe zdjęcie, najazd kamery, zegar, wycinanki z białym obrysem: `sticker_ai` modelem rembg u2net_human_seg – najlepsze, cała postać z włosami i rękami; `sticker`/`sticker_hints` przez GrabCut – tylko przy prostym tle).
 - `src/pobierz_zdjecia.py`: pobiera zdjęcia z artykułów Chess.com o meczu 2016 do `wejscie/zdjecia/` (nie ma ich w repo). To zdjęcia prasowe z prawami autorskimi Chess.com: w filmie jest podpis „Photos: Chess.com”, a za publikację odpowiada autor filmu. Wikimedia Commons (wolne licencje) blokowało pobieranie z tego środowiska (błąd 429).
 
