@@ -1,0 +1,554 @@
+<template>
+  <div class="app">
+    <!-- Lista wiadomości -->
+    <div class="scr" if="{{ mode === 'list' }}">
+      <div class="head">
+        <image class="title" src="/common/img/t_title.png"></image>
+        <div class="tbtn" if="{{ count > 0 }}" @touchstart="hit('clear')" @click="hit('clear')">
+          <image class="timg" src="{{ trashImg }}" @touchstart="hit('clear')" @click="hit('clear')"></image>
+        </div>
+      </div>
+      <div class="row" if="{{ rv0 }}" @touchstart="hit('row:0')" @click="hit('row:0')">
+        <image class="badge" src="{{ rb0 }}" @touchstart="hit('row:0')" @click="hit('row:0')"></image>
+        <div class="rcol" @touchstart="hit('row:0')" @click="hit('row:0')">
+          <div class="rtop">
+            <div class="rname"><image class="gb" for="{{ n0 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+            <div class="rtime"><image class="gs" for="{{ t0 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+          </div>
+          <div class="rprev"><image class="gr" for="{{ p0 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        </div>
+      </div>
+      <div class="row" if="{{ rv1 }}" @touchstart="hit('row:1')" @click="hit('row:1')">
+        <image class="badge" src="{{ rb1 }}" @touchstart="hit('row:1')" @click="hit('row:1')"></image>
+        <div class="rcol" @touchstart="hit('row:1')" @click="hit('row:1')">
+          <div class="rtop">
+            <div class="rname"><image class="gb" for="{{ n1 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+            <div class="rtime"><image class="gs" for="{{ t1 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+          </div>
+          <div class="rprev"><image class="gr" for="{{ p1 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        </div>
+      </div>
+      <div class="row" if="{{ rv2 }}" @touchstart="hit('row:2')" @click="hit('row:2')">
+        <image class="badge" src="{{ rb2 }}" @touchstart="hit('row:2')" @click="hit('row:2')"></image>
+        <div class="rcol" @touchstart="hit('row:2')" @click="hit('row:2')">
+          <div class="rtop">
+            <div class="rname"><image class="gb" for="{{ n2 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+            <div class="rtime"><image class="gs" for="{{ t2 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+          </div>
+          <div class="rprev"><image class="gr" for="{{ p2 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        </div>
+      </div>
+      <div class="row" if="{{ rv3 }}" @touchstart="hit('row:3')" @click="hit('row:3')">
+        <image class="badge" src="{{ rb3 }}" @touchstart="hit('row:3')" @click="hit('row:3')"></image>
+        <div class="rcol" @touchstart="hit('row:3')" @click="hit('row:3')">
+          <div class="rtop">
+            <div class="rname"><image class="gb" for="{{ n3 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+            <div class="rtime"><image class="gs" for="{{ t3 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+          </div>
+          <div class="rprev"><image class="gr" for="{{ p3 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        </div>
+      </div>
+      <div class="empty" if="{{ count === 0 }}">
+        <image class="empty1" src="/common/img/t_empty.png"></image>
+        <image class="empty2" src="/common/img/t_empty2.png"></image>
+        <image class="empty2" src="/common/img/t_empty3.png"></image>
+      </div>
+      <div class="nav" if="{{ pages > 1 }}">
+        <div class="nbtn" @touchstart="hit('prev')" @click="hit('prev')">
+          <image class="nimg" src="/common/img/i_prev.png" @touchstart="hit('prev')" @click="hit('prev')"></image>
+        </div>
+        <div class="pg"><image class="gs" for="{{ pg }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        <div class="nbtn" @touchstart="hit('next')" @click="hit('next')">
+          <image class="nimg" src="/common/img/i_next.png" @touchstart="hit('next')" @click="hit('next')"></image>
+        </div>
+      </div>
+    </div>
+
+    <!-- Jedna wiadomość -->
+    <div class="scr" if="{{ mode === 'msg' }}">
+      <div class="head">
+        <div class="back" @touchstart="hit('back')" @click="hit('back')">
+          <image class="nimg" src="/common/img/i_back.png" @touchstart="hit('back')" @click="hit('back')"></image>
+        </div>
+        <image class="hbadge" src="{{ hb }}"></image>
+        <div class="hname"><image class="gb" for="{{ hs }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        <div class="tbtn" @touchstart="hit('del')" @click="hit('del')">
+          <image class="timg" src="{{ trashImg }}" @touchstart="hit('del')" @click="hit('del')"></image>
+        </div>
+      </div>
+      <div class="meta"><image class="gs" for="{{ hm }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+      <div class="body" @touchstart="hit('down')" @click="hit('down')">
+        <div class="bline"><image class="gr" for="{{ l0 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        <div class="bline"><image class="gr" for="{{ l1 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        <div class="bline"><image class="gr" for="{{ l2 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        <div class="bline"><image class="gr" for="{{ l3 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        <div class="bline"><image class="gr" for="{{ l4 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        <div class="bline"><image class="gr" for="{{ l5 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        <div class="bline"><image class="gr" for="{{ l6 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        <div class="bline"><image class="gr" for="{{ l7 }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+      </div>
+      <div class="nav" if="{{ bpages > 1 }}">
+        <div class="nbtn" @touchstart="hit('up')" @click="hit('up')">
+          <image class="nimg" src="/common/img/i_up.png" @touchstart="hit('up')" @click="hit('up')"></image>
+        </div>
+        <div class="pg"><image class="gs" for="{{ bpg }}" src="{{ $item.s }}" style="width: {{ $item.w }}px;"></image></div>
+        <div class="nbtn" @touchstart="hit('down')" @click="hit('down')">
+          <image class="nimg" src="/common/img/i_down.png" @touchstart="hit('down')" @click="hit('down')"></image>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+// Wiadomości: powiadomienia z telefonu na Redmi Watch 4 (Xiaomi Vela).
+// Telefon (aplikacja "Wiadomości" na Androida) wysyła je przez Gadgetbridge,
+// który uruchamia tę aplikację i przekazuje tekst przez @system.interconnect.
+// Zegarek nie rysuje tekstu, więc litery to obrazki (src/common/text.js).
+// Ostatnie 30 wiadomości jest zapisanych w @system.storage pod kluczem "msgs".
+import storage from '@system.storage'
+import interconnect from '@system.interconnect'
+import { glyphs, ellipsize, wrap } from '../../common/text.js'
+import { parsePayload, addMessage, parseList, badge, when } from '../../common/store.js'
+
+const ROWS = 4
+const LINES = 8
+const BODY_W = 330
+const TRASH = '/common/img/i_trash.png'
+const TRASH_ARMED = '/common/img/i_trash2.png'
+
+export default {
+  private: {
+    mode: 'list',
+    count: 0,
+    pages: 1,
+    pg: [],
+    rv0: false,
+    rb0: '',
+    n0: [],
+    t0: [],
+    p0: [],
+    rv1: false,
+    rb1: '',
+    n1: [],
+    t1: [],
+    p1: [],
+    rv2: false,
+    rb2: '',
+    n2: [],
+    t2: [],
+    p2: [],
+    rv3: false,
+    rb3: '',
+    n3: [],
+    t3: [],
+    p3: [],
+    hb: '',
+    hs: [],
+    hm: [],
+    l0: [],
+    l1: [],
+    l2: [],
+    l3: [],
+    l4: [],
+    l5: [],
+    l6: [],
+    l7: [],
+    bpages: 1,
+    bpg: [],
+    trashImg: TRASH
+  },
+
+  onInit() {
+    this._last = { id: '', t: 0 }
+    this._lock = 0
+    this._list = []
+    this._page = 0
+    this._open = -1
+    this._lines = []
+    this._bpage = 0
+    this._armed = 0
+    this._started = Date.now()
+    this._loaded = false
+    const self = this
+    this._bus = this._findBus()
+    if (this._bus) {
+      this._bus.listener = function () {
+        self._drain()
+      }
+    } else {
+      // bez dostępu do app.ux: odbieraj bezpośrednio
+      try {
+        interconnect.instance().onmessage = function (d) {
+          self._receive(d && d.data !== undefined ? d.data : d)
+        }
+      } catch (e) {}
+    }
+    try {
+      storage.get({
+        key: 'msgs',
+        success: function (d) {
+          self._list = d ? parseList(d) : []
+          self._loaded = true
+          self._showList(0)
+          self._drain()
+        },
+        fail: function () {
+          self._loaded = true
+          self._showList(0)
+          self._drain()
+        }
+      })
+    } catch (e) {
+      this._loaded = true
+      this._showList(0)
+    }
+  },
+
+  onDestroy() {
+    if (this._bus) this._bus.listener = null
+  },
+
+  onBackPress() {
+    if (this.mode === 'msg') {
+      this._showList(this._page)
+      return true
+    }
+    return false
+  },
+
+  _findBus() {
+    try {
+      if (this.$app && this.$app.$def && this.$app.$def.bus) return this.$app.$def.bus
+    } catch (e) {}
+    try {
+      if (typeof global !== 'undefined' && global.__wiadomosciBus) return global.__wiadomosciBus
+    } catch (e) {}
+    return null
+  },
+
+  _drain() {
+    if (!this._loaded || !this._bus) return
+    const items = this._bus.inbox.splice(0, this._bus.inbox.length)
+    for (let i = 0; i < items.length; i++) this._receive(items[i])
+  },
+
+  _receive(raw) {
+    const msg = parsePayload(raw)
+    if (!msg) return
+    if (!this._loaded) {
+      if (this._bus) this._bus.inbox.push(raw)
+      return
+    }
+    this._list = addMessage(this._list, msg)
+    this._save()
+    // nowa wiadomość: pokaż ją, chyba że ktoś właśnie czyta inną
+    if (this.mode === 'list' || Date.now() - this._started < 6000) this._showMsg(0)
+    else this._showList(this._page, true)
+  },
+
+  _save() {
+    try {
+      storage.set({ key: 'msgs', value: JSON.stringify(this._list) })
+    } catch (e) {}
+  },
+
+  // Jedno dotknięcie może dać touchstart i click; powtórzenia w 300 ms pomijamy,
+  // a po zmianie ekranu przez 400 ms nic nie przyjmujemy.
+  hit(id) {
+    const now = Date.now()
+    if (this._last.id === id && now - this._last.t < 300) return
+    if (now < this._lock) return
+    this._last = { id: id, t: now }
+    const before = this.mode + ':' + this._page + ':' + this._open + ':' + this._bpage
+    this._handle(id)
+    if (this.mode + ':' + this._page + ':' + this._open + ':' + this._bpage !== before) this._lock = Date.now() + 400
+  },
+
+  _handle(id) {
+    if (id.indexOf('row:') === 0) return this._showMsg(this._page * ROWS + parseInt(id.slice(4), 10))
+    if (id === 'back') return this._showList(this._page)
+    if (id === 'prev' || id === 'next') return this._showList(this._page + (id === 'next' ? 1 : -1))
+    if (id === 'up' || id === 'down') return this._showBody(this._bpage + (id === 'down' ? 1 : -1))
+    if (id === 'clear' || id === 'del') return this._trash(id)
+  },
+
+  // Kosz działa po dwóch dotknięciach: pierwsze uzbraja (czerwony), drugie usuwa.
+  _trash(id) {
+    const now = Date.now()
+    if (now - this._armed > 3000) {
+      this._armed = now
+      this.trashImg = TRASH_ARMED
+      const self = this
+      setTimeout(function () {
+        if (Date.now() - self._armed >= 3000) self.trashImg = TRASH
+      }, 3100)
+      return
+    }
+    this._armed = 0
+    this.trashImg = TRASH
+    if (id === 'clear') this._list = []
+    else this._list.splice(this._open, 1)
+    this._save()
+    this._showList(id === 'clear' ? 0 : this._page)
+  },
+
+  // ------------------------------------------------------------ lista
+  _showList(page, keepMode) {
+    const pages = Math.max(1, Math.ceil(this._list.length / ROWS))
+    if (page < 0 || page >= pages) page = Math.max(0, Math.min(page, pages - 1))
+    this._page = page
+    this.count = this._list.length
+    this.pages = pages
+    const now = Date.now()
+    for (let r = 0; r < ROWS; r++) {
+      const m = this._list[page * ROWS + r]
+      this['rv' + r] = !!m
+      if (!m) continue
+      this['rb' + r] = badge(m.p)
+      this._update(this['n' + r], glyphs(ellipsize(m.t || m.a, 'b', 222), 'b'))
+      this._update(this['t' + r], glyphs(when(m.ts, now), 's'))
+      this._update(this['p' + r], glyphs(ellipsize(m.m, 'r', 290), 'r'))
+    }
+    this._update(this.pg, glyphs((page + 1) + '/' + pages, 's'))
+    if (!keepMode) {
+      this._open = -1
+      this.mode = 'list'
+    }
+  },
+
+  // ------------------------------------------------------------ wiadomość
+  _showMsg(i) {
+    const m = this._list[i]
+    if (!m) return
+    this._open = i
+    this.hb = badge(m.p)
+    this._update(this.hs, glyphs(ellipsize(m.t || m.a, 'b', 190), 'b'))
+    this._update(this.hm, glyphs(ellipsize(m.a + ' · ' + when(m.ts, Date.now()), 's', 320), 's'))
+    this._lines = wrap(m.m || '', 'r', BODY_W)
+    this._page = Math.floor(i / ROWS)
+    this.mode = 'msg'
+    this._showBody(0)
+  },
+
+  _showBody(p) {
+    const pages = Math.max(1, Math.ceil(this._lines.length / LINES))
+    if (p < 0 || p >= pages) return
+    this._bpage = p
+    this.bpages = pages
+    for (let k = 0; k < LINES; k++) {
+      const line = this._lines[p * LINES + k]
+      this._update(this['l' + k], line ? glyphs(line, 'r') : [])
+    }
+    this._update(this.bpg, glyphs((p + 1) + '/' + pages, 's'))
+  },
+
+  _update(arr, next) {
+    let same = arr.length === next.length
+    for (let i = 0; same && i < next.length; i++) {
+      if (arr[i].s !== next[i].s) same = false
+    }
+    if (same) return
+    Array.prototype.splice.apply(arr, [0, arr.length].concat(next))
+  }
+}
+</script>
+
+<style>
+.app {
+  width: 390px;
+  height: 450px;
+  background-color: #000000;
+}
+
+.scr {
+  width: 390px;
+  height: 450px;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 12px;
+}
+
+.head {
+  width: 350px;
+  height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.title {
+  width: 230px;
+  height: 40px;
+}
+
+.tbtn {
+  width: 52px;
+  height: 44px;
+  border-radius: 22px;
+  background-color: #2c2c2e;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.timg {
+  width: 40px;
+  height: 34px;
+}
+
+.row {
+  width: 350px;
+  height: 72px;
+  border-radius: 18px;
+  background-color: #1c1c1e;
+  flex-direction: row;
+  align-items: center;
+  padding-left: 10px;
+  padding-right: 10px;
+  margin-bottom: 6px;
+}
+
+.badge {
+  width: 40px;
+  height: 40px;
+  margin-right: 10px;
+}
+
+.rcol {
+  width: 280px;
+  height: 58px;
+  flex-direction: column;
+}
+
+.rtop {
+  width: 280px;
+  height: 30px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rname {
+  width: 222px;
+  height: 28px;
+  flex-direction: row;
+}
+
+.rtime {
+  width: 54px;
+  height: 20px;
+  flex-direction: row;
+  justify-content: flex-end;
+}
+
+.rprev {
+  width: 280px;
+  height: 28px;
+  flex-direction: row;
+  overflow: hidden;
+}
+
+.gb {
+  height: 28px;
+}
+
+.gr {
+  height: 28px;
+}
+
+.gs {
+  height: 20px;
+}
+
+.empty {
+  width: 340px;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 110px;
+}
+
+.empty1 {
+  width: 330px;
+  height: 34px;
+  margin-bottom: 8px;
+}
+
+.empty2 {
+  width: 330px;
+  height: 26px;
+}
+
+.nav {
+  width: 300px;
+  height: 40px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.nbtn {
+  width: 76px;
+  height: 40px;
+  border-radius: 20px;
+  background-color: #2c2c2e;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.nimg {
+  width: 40px;
+  height: 34px;
+}
+
+.pg {
+  width: 100px;
+  height: 20px;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.back {
+  width: 52px;
+  height: 44px;
+  border-radius: 22px;
+  background-color: #2c2c2e;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.hbadge {
+  width: 36px;
+  height: 36px;
+}
+
+.hname {
+  width: 190px;
+  height: 28px;
+  flex-direction: row;
+}
+
+.meta {
+  width: 330px;
+  height: 22px;
+  flex-direction: row;
+  margin-bottom: 6px;
+}
+
+.body {
+  width: 340px;
+  height: 248px;
+  flex-direction: column;
+  padding-left: 5px;
+}
+
+.bline {
+  width: 330px;
+  height: 31px;
+  flex-direction: row;
+}
+</style>

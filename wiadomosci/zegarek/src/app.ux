@@ -1,0 +1,25 @@
+<script>
+// Odbiór wiadomości od telefonu. Gadgetbridge uruchamia aplikację i przekazuje
+// tekst przez @system.interconnect. Wiadomości, które przyjdą zanim strona
+// będzie gotowa, czekają w BUS.inbox; strona odbiera je przez this.$app.$def.bus.
+import interconnect from '@system.interconnect'
+
+const BUS = { inbox: [], listener: null }
+
+export default {
+  bus: BUS,
+  onCreate() {
+    try {
+      global.__wiadomosciBus = BUS
+    } catch (e) {}
+    try {
+      const conn = interconnect.instance()
+      conn.onmessage = function (d) {
+        BUS.inbox.push(d && d.data !== undefined ? d.data : d)
+        if (BUS.listener) BUS.listener()
+      }
+    } catch (e) {}
+  },
+  onDestroy() {}
+}
+</script>

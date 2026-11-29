@@ -1,0 +1,15 @@
+pluginManagement {
+    repositories {
+        google()
+        maven { url 'https://repo1.maven.org/maven2' }   // Maven Central
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        google()
+        maven { url 'https://repo1.maven.org/maven2' }   // Maven Central
+    }
+}
+rootProject.name = "Wiadomosci"
+include ':app'
