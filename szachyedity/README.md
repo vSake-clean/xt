@@ -56,6 +56,7 @@ Czcionki (Inter Regular, SemiBold, Bold, ExtraBold, ExtraLight i DejaVu Sans Bol
 | `fischer` | `src/edit_fischer.py` | `szachy_edit_fischer.mp4` | Fischer – Spasski, Reykjavik 1972, partia 6: 38. Rxf6!! … 41. Qf4 1-0, kinowy edit-kolaż bez planszy (zdjęcia na sznurkach, USA kontra ZSRR, zegar, gwiazdy), pionowo | 19,4 s |
 | `tweenslop` | `src/tweenslop.py` | `szachy_tweenslop_magnus.mp4` | styl „tweenslop” jak wzory `wejscie/tweenslop/t1–t6`: spokojny wstęp, drop, co takt inne tło (wzgórza, kalejdoskop, korytarz z szachownicą, plamy oleju, szybkie cięcia), wycinanki Magnusa i figur, wielkie oczy, piksele; własny utwór phonk/funk 130 BPM i własne tła z kodu | 13,4 s |
 | `tweenfischer` | `src/tweenslop.py fischer` | `szachy_tweenslop_fischer.mp4` | ten sam styl z Fischerem (cała postać z gazetą i teczką, wycinana modelem u2net_human_seg z rembg) i Spasskim jako drugą postacią, pierwszy takt na falującej fladze USA, własny utwór 140 BPM d-moll | 12,4 s |
+| `koniki` | `src/koniki.py` (+ `src/slop.py`) | `szachy_koniki.mp4` | głupiutkie koniki w stylu tweenslop: skoczki z planszy z trzęsącymi się oczami i jęzorem, skoki ruchem konika (L) po szachownicy, kalejdoskop, parada, wielka głowa, mnożenie; własny utwór 140 BPM z kopytami, „boing” i rżeniem | 12,4 s |
 
 ## Narzędzia do nowych filmów
 
