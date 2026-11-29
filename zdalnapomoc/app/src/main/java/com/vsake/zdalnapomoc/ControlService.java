@@ -22,6 +22,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -70,6 +75,7 @@ public class ControlService extends Service {
         running = true;
         netThread = new Thread(this::networkLoop, "ntfy-sub");
         netThread.start();
+        startHttp();
         return START_STICKY;
     }
 
@@ -85,6 +91,7 @@ public class ControlService extends Service {
         alive = false;
         running = false;
         if (netThread != null) netThread.interrupt();
+        try { if (httpServer != null) httpServer.close(); } catch (Exception ignored) { }
         try { stopForeground(true); } catch (Exception ignored) { }
         stopSelf();
     }
@@ -141,13 +148,13 @@ public class ControlService extends Service {
     private void dispatch(final JSONObject cmd) {
         final String name = cmd.optString("cmd", "");
         setEvent("Polecenie: " + name);
-        main.post(() -> run(name, cmd));
+        main.post(() -> run(name, cmd, ntfyOut));
     }
 
-    private void run(String name, JSONObject cmd) {
+    private void run(String name, JSONObject cmd, Out out) {
         RemoteAccessibilityService acc = RemoteAccessibilityService.get();
         if (acc == null) {
-            reply("{\"ok\":false,\"err\":\"accessibility_off\"}");
+            out.send("{\"ok\":false,\"err\":\"accessibility_off\"}");
             setEvent("Usługa dostępności wyłączona");
             return;
         }
@@ -155,58 +162,58 @@ public class ControlService extends Service {
             switch (name) {
                 case "tap":
                     acc.tap((float) cmd.optDouble("x"), (float) cmd.optDouble("y"));
-                    replyOk(name); break;
+                    out.send(okJson(name, true)); break;
                 case "longpress":
                     acc.longPress((float) cmd.optDouble("x"), (float) cmd.optDouble("y"));
-                    replyOk(name); break;
+                    out.send(okJson(name, true)); break;
                 case "swipe":
                     acc.swipe((float) cmd.optDouble("x1"), (float) cmd.optDouble("y1"),
                               (float) cmd.optDouble("x2"), (float) cmd.optDouble("y2"),
                               cmd.optLong("dur", 300));
-                    replyOk(name); break;
+                    out.send(okJson(name, true)); break;
                 case "text":
-                    reply(okJson(name, acc.setText(cmd.optString("value", "")))); break;
+                    out.send(okJson(name, acc.setText(cmd.optString("value", "")))); break;
                 case "enter":
-                    reply(okJson(name, acc.imeEnter())); break;
+                    out.send(okJson(name, acc.imeEnter())); break;
                 case "key":
-                    reply(okJson(name, acc.globalKey(cmd.optString("value", "")))); break;
+                    out.send(okJson(name, acc.globalKey(cmd.optString("value", "")))); break;
                 case "taptext":
-                    reply(okJson(name, acc.tapByText(cmd.optString("value", "")))); break;
+                    out.send(okJson(name, acc.tapByText(cmd.optString("value", "")))); break;
                 case "launch":
-                    reply(okJson(name, launch(cmd.optString("pkg", cmd.optString("value", ""))))); break;
+                    out.send(okJson(name, launch(cmd.optString("pkg", cmd.optString("value", ""))))); break;
                 case "apps":
-                    replySmart(base + "-res", listApps().toString()); break;
+                    out.big(listApps().toString()); break;
                 case "dump":
-                    replySmart(base + "-res", acc.dumpTree().toString()); break;
+                    out.big(acc.dumpTree().toString()); break;
                 case "screenshot":
-                    doScreenshot(acc); break;
+                    doScreenshot(acc, out); break;
                 case "ping":
-                    reply("{\"ok\":true,\"pong\":true}"); break;
+                    out.send("{\"ok\":true,\"pong\":true}"); break;
                 case "done":
-                    if (!canOverlay()) { reply("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
+                    if (!canOverlay()) { out.send("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
                     OverlayManager.get(this).showBanner(
                             cmd.optString("value", "✓ Claude skończył pracować"));
                     setEvent("Pokazano pasek: koniec pracy");
-                    replyOk(name); break;
+                    out.send(okJson(name, true)); break;
                 case "banner":
-                    if (!canOverlay()) { reply("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
+                    if (!canOverlay()) { out.send("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
                     OverlayManager.get(this).showBanner(cmd.optString("value", ""));
-                    replyOk(name); break;
+                    out.send(okJson(name, true)); break;
                 case "show":
-                    if (!canOverlay()) { reply("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
+                    if (!canOverlay()) { out.send("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
                     OverlayManager.get(this).showText(cmd.optString("value", ""),
                             cmd.optInt("secs", 0));
-                    replyOk(name); break;
+                    out.send(okJson(name, true)); break;
                 case "image":
-                    if (!canOverlay()) { reply("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
-                    showImage(cmd.optString("url", ""), cmd.optInt("secs", 0)); break;
+                    if (!canOverlay()) { out.send("{\"ok\":false,\"err\":\"overlay_permission\"}"); break; }
+                    showImage(cmd.optString("url", ""), cmd.optInt("secs", 0), out); break;
                 case "clearoverlay":
-                    OverlayManager.get(this).clearAll(); replyOk(name); break;
+                    OverlayManager.get(this).clearAll(); out.send(okJson(name, true)); break;
                 default:
-                    reply("{\"ok\":false,\"err\":\"unknown_cmd\"}");
+                    out.send("{\"ok\":false,\"err\":\"unknown_cmd\"}");
             }
         } catch (Exception e) {
-            reply("{\"ok\":false,\"err\":\"exception\"}");
+            out.send("{\"ok\":false,\"err\":\"exception\"}");
         }
     }
 
@@ -248,21 +255,19 @@ public class ControlService extends Service {
         return arr;
     }
 
-    private void doScreenshot(RemoteAccessibilityService acc) {
+    private void doScreenshot(RemoteAccessibilityService acc, Out out) {
         acc.screenshot(bmp -> {
-            if (bmp == null) { reply("{\"ok\":false,\"err\":\"screenshot_failed\"}"); return; }
+            if (bmp == null) { out.send("{\"ok\":false,\"err\":\"screenshot_failed\"}"); return; }
             new Thread(() -> {
                 try {
                     Bitmap scaled = scale(bmp, 900);
                     ByteArrayOutputStream bos = new ByteArrayOutputStream();
                     scaled.compress(Bitmap.CompressFormat.JPEG, 55, bos);
                     byte[] data = bos.toByteArray();
-                    String url = uploadAttachment(base + "-img", data, "ekran.jpg");
-                    if (url != null) reply("{\"ok\":true,\"cmd\":\"screenshot\",\"url\":\"" + url + "\"}");
-                    else reply("{\"ok\":false,\"err\":\"upload_failed\"}");
+                    out.image(data);
                     setEvent("Wysłano zrzut ekranu");
                 } catch (Exception e) {
-                    reply("{\"ok\":false,\"err\":\"screenshot_exc\"}");
+                    out.send("{\"ok\":false,\"err\":\"screenshot_exc\"}");
                 }
             }).start();
         });
@@ -273,8 +278,8 @@ public class ControlService extends Service {
     }
 
     /** Pobiera obraz spod URL i pokazuje go jako nakładkę na środku ekranu. */
-    private void showImage(String url, int secs) {
-        if (url == null || url.isEmpty()) { reply("{\"ok\":false,\"err\":\"no_url\"}"); return; }
+    private void showImage(String url, int secs, Out out) {
+        if (url == null || url.isEmpty()) { out.send("{\"ok\":false,\"err\":\"no_url\"}"); return; }
         new Thread(() -> {
             HttpURLConnection c = null;
             try {
@@ -286,12 +291,12 @@ public class ControlService extends Service {
                 while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
                 byte[] data = bos.toByteArray();
                 Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length);
-                if (bmp == null) { reply("{\"ok\":false,\"err\":\"decode_failed\"}"); return; }
+                if (bmp == null) { out.send("{\"ok\":false,\"err\":\"decode_failed\"}"); return; }
                 OverlayManager.get(this).showImage(bmp, secs);
-                reply("{\"ok\":true,\"cmd\":\"image\"}");
+                out.send("{\"ok\":true,\"cmd\":\"image\"}");
                 setEvent("Pokazano obraz na ekranie");
             } catch (Exception e) {
-                reply("{\"ok\":false,\"err\":\"image_download_failed\"}");
+                out.send("{\"ok\":false,\"err\":\"image_download_failed\"}");
             } finally {
                 if (c != null) try { c.disconnect(); } catch (Exception ignored) { }
             }
@@ -303,6 +308,127 @@ public class ControlService extends Service {
         float f = Math.min(1f, (float) maxDim / Math.max(w, h));
         if (f >= 1f) return src;
         return Bitmap.createScaledBitmap(src, Math.round(w * f), Math.round(h * f), true);
+    }
+
+    // ---------- wyjście wyników (ntfy albo odpowiedź HTTP) ----------
+
+    /** Dokąd trafia wynik polecenia: temat ntfy albo odpowiedź na żądanie HTTP. */
+    interface Out {
+        void send(String json);
+        void big(String text);
+        void image(byte[] jpg);
+    }
+
+    private final Out ntfyOut = new Out() {
+        @Override public void send(String json) { reply(json); }
+        @Override public void big(String text) { replySmart(base + "-res", text); }
+        @Override public void image(byte[] jpg) {
+            String url = uploadAttachment(base + "-img", jpg, "ekran.jpg");
+            if (url != null) reply("{\"ok\":true,\"cmd\":\"screenshot\",\"url\":\"" + url + "\"}");
+            else reply("{\"ok\":false,\"err\":\"upload_failed\"}");
+        }
+    };
+
+    // ---------- lokalny serwer HTTP (dla tunelu / sieci lokalnej) ----------
+    // Nasłuchuje WYŁĄCZNIE na 127.0.0.1:8080. Na zewnątrz wystawia go dopiero
+    // tunel uruchomiony przez właściciela (np. cloudflared w Termuxie).
+    // POST /cmd  {"token":"..","cmd":"tap",..}            -> wynik w odpowiedzi
+    // POST /cmd  {"token":"..","cmds":[{..},{..}]}        -> {"results":[..]} po kolei
+
+    static final int HTTP_PORT = 8080;
+    private ServerSocket httpServer;
+    private int badAuth = 0;
+    private long badAuthSince = 0;
+
+    private void startHttp() {
+        new Thread(() -> {
+            try {
+                httpServer = new ServerSocket(HTTP_PORT, 8, InetAddress.getByName("127.0.0.1"));
+                setEvent("Połączono. Lokalny serwer: 127.0.0.1:" + HTTP_PORT);
+                while (alive) {
+                    final Socket sock = httpServer.accept();
+                    new Thread(() -> handleHttp(sock), "http-conn").start();
+                }
+            } catch (Exception e) {
+                if (alive) setEvent("Serwer HTTP niedostępny (port zajęty?)");
+            }
+        }, "http-srv").start();
+    }
+
+    private synchronized boolean authBlocked() {
+        long now = System.currentTimeMillis();
+        if (now - badAuthSince > 60000) { badAuth = 0; badAuthSince = now; }
+        return badAuth >= 10;
+    }
+    private synchronized void authFailed() { badAuth++; }
+
+    private void handleHttp(Socket sock) {
+        try {
+            sock.setSoTimeout(15000);
+            InputStream in = sock.getInputStream();
+            BufferedReader br = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+            String reqLine = br.readLine();
+            if (reqLine == null) return;
+            int len = 0; String h;
+            while ((h = br.readLine()) != null && !h.isEmpty()) {
+                if (h.toLowerCase().startsWith("content-length:")) len = Integer.parseInt(h.substring(15).trim());
+            }
+            if (len > 1_000_000) { httpWrite(sock, 413, "{\"ok\":false,\"err\":\"too_big\"}"); return; }
+            char[] cb = new char[len];
+            int got = 0;
+            while (got < len) { int n = br.read(cb, got, len - got); if (n < 0) break; got += n; }
+            String body = new String(cb, 0, got);
+            if (!reqLine.startsWith("POST /cmd")) {
+                httpWrite(sock, 404, "{\"ok\":false,\"err\":\"not_found\"}"); return;
+            }
+            if (authBlocked()) { httpWrite(sock, 429, "{\"ok\":false,\"err\":\"too_many_bad_tokens\"}"); return; }
+            JSONObject req = new JSONObject(body);
+            if (!token.equals(req.optString("token", ""))) {
+                authFailed();
+                setEvent("Odrzucono żądanie HTTP: zły token");
+                httpWrite(sock, 401, "{\"ok\":false,\"err\":\"bad_token\"}"); return;
+            }
+            JSONArray list = req.optJSONArray("cmds");
+            if (list == null) {
+                httpWrite(sock, 200, runSync(req)); return;
+            }
+            JSONArray results = new JSONArray();
+            for (int i = 0; i < list.length() && alive; i++) {
+                String res = runSync(list.getJSONObject(i));
+                try { results.put(new JSONObject(res)); } catch (Exception e) { results.put(res); }
+            }
+            httpWrite(sock, 200, new JSONObject().put("results", results).toString());
+        } catch (Exception e) {
+            try { httpWrite(sock, 400, "{\"ok\":false,\"err\":\"bad_request\"}"); } catch (Exception ignored) { }
+        } finally {
+            try { sock.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    /** Wykonuje jedno polecenie i czeka na jego wynik (maks. 25 s). */
+    private String runSync(JSONObject cmd) {
+        final String name = cmd.optString("cmd", "");
+        final CompletableFuture<String> fut = new CompletableFuture<>();
+        setEvent("Polecenie (HTTP): " + name);
+        Out out = new Out() {
+            @Override public void send(String json) { fut.complete(json); }
+            @Override public void big(String text) { fut.complete(text); }
+            @Override public void image(byte[] jpg) {
+                fut.complete("{\"ok\":true,\"cmd\":\"screenshot\",\"jpg_b64\":\""
+                        + android.util.Base64.encodeToString(jpg, android.util.Base64.NO_WRAP) + "\"}");
+            }
+        };
+        main.post(() -> run(name, cmd, out));
+        try { return fut.get(25, TimeUnit.SECONDS); }
+        catch (Exception e) { return "{\"ok\":false,\"err\":\"timeout\"}"; }
+    }
+
+    private void httpWrite(Socket sock, int code, String json) throws Exception {
+        byte[] b = json.getBytes("UTF-8");
+        String head = "HTTP/1.1 " + code + " X\r\nContent-Type: application/json; charset=utf-8\r\n"
+                + "Content-Length: " + b.length + "\r\nConnection: close\r\n\r\n";
+        OutputStream os = sock.getOutputStream();
+        os.write(head.getBytes("UTF-8")); os.write(b); os.flush();
     }
 
     // ---------- publikowanie wyników ----------

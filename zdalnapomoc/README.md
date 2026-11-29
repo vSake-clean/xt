@@ -76,6 +76,33 @@ curl -d "{\"token\":\"$TK\",\"cmd\":\"text\",\"value\":\"pogoda\"}" https://ntfy
 curl -d "{\"token\":\"$TK\",\"cmd\":\"enter\"}" https://ntfy.sh/$B-cmd
 ```
 
+## Tryb tunelu (szybki, bez ntfy i jego limitów)
+
+Aplikacja ma lokalny serwer HTTP na `127.0.0.1:8080` (tylko pętla zwrotna, nic nie
+jest wystawione na zewnątrz). Właściciel może go wystawić przez tunel, np. Cloudflare
+Tunnel w Termuxie/Debianie:
+
+```bash
+cloudflared tunnel --url http://localhost:8080 --protocol http2   # albo operator/run-tunel.sh
+```
+
+Skrypt wypisze adres `https://….trycloudflare.com` (zmienia się przy każdym starcie).
+Polecenia idą wprost, a wynik wraca w odpowiedzi na to samo żądanie:
+
+```bash
+export TEL_URL=https://xxxx.trycloudflare.com TEL_TOKEN=<token>
+operator/tel.sh ping
+operator/tel.sh shot ekran.jpg       # zrzut wraca w odpowiedzi (jpg_b64)
+curl -d '{"token":"<token>","cmds":[{"cmd":"tap","x":540,"y":1200},{"cmd":"text","value":"hej"},{"cmd":"enter"}]}' $TEL_URL/cmd
+```
+
+- `POST /cmd` przyjmuje pojedyncze polecenie albo paczkę `cmds` (wykonywaną po kolei,
+  wyniki w `{"results":[…]}`).
+- Zły token → 401; po 10 błędnych próbach w minutę → 429.
+- Tryb ntfy działa jak dotąd równolegle (bez `TEL_URL` skrypt `tel.sh` używa ntfy).
+- Uwaga: APK jest podpisane innym kluczem debug niż poprzednie — przed instalacją
+  odinstaluj starą wersję.
+
 ## Sterowanie z innej sesji cloud
 
 Folder [`operator/`](operator/) zawiera skrypt `tel.sh`, instrukcję i gotowy prompt,
