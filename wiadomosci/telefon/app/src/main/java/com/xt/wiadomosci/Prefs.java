@@ -85,6 +85,23 @@ public final class Prefs {
         return n;
     }
 
+    /** Dziennik: ostatnie 20 decyzji (bez treści wiadomości). */
+    public synchronized void log(String app, String what) {
+        String time = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(new java.util.Date());
+        String line = time + "  " + app + ": " + what;
+        String old = sp.getString("log", "");
+        String[] lines = old.isEmpty() ? new String[0] : old.split("\n");
+        StringBuilder b = new StringBuilder(line);
+        for (int i = 0; i < lines.length && i < 19; i++) b.append('\n').append(lines[i]);
+        sp.edit().putString("log", b.toString()).apply();
+    }
+
+    public String logText() { return sp.getString("log", ""); }
+    public void clearLog() { sp.edit().putString("log", "").apply(); }
+
+    public String listener() { return sp.getString("listener", ""); }
+    public void setListener(String v) { sp.edit().putString("listener", v).apply(); }
+
     public String lastSent() { return sp.getString("last", ""); }
     public void setLastSent(String v) { sp.edit().putString("last", v).apply(); }
 

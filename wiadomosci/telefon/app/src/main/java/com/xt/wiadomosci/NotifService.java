@@ -33,17 +33,43 @@ public class NotifService extends NotificationListenerService {
         }
     }
 
+    @Override
+    public void onListenerConnected() {
+        new Prefs(this).setListener("działa od " + hhmm(System.currentTimeMillis()));
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        new Prefs(this).setListener("rozłączony o " + hhmm(System.currentTimeMillis()));
+        // poproś system o ponowne podłączenie
+        try {
+            requestRebind(new android.content.ComponentName(this, NotifService.class));
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void handle(StatusBarNotification sbn) {
         Prefs prefs = new Prefs(this);
-        if (!prefs.enabled()) return;
         String pkg = sbn.getPackageName();
-        if (getPackageName().equals(pkg) || !prefs.allowed(pkg)) return;
+        if (getPackageName().equals(pkg)) return;
+        String app = label(pkg);
         Notification n = sbn.getNotification();
         if (n == null || n.extras == null) return;
-        if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
-        if ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0) return;
-
+        if (!prefs.enabled()) { prefs.log(app, "pominięto: wysyłanie wyłączone"); return; }
+        if (!prefs.allowed(pkg)) {
+            // nie zaśmiecaj dziennika systemowymi powiadomieniami, tylko komunikatorami
+            if (Prefs.KNOWN.containsKey(pkg)) prefs.log(app, "pominięto: aplikacja odznaczona");
+            return;
+        }
+        if ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0) { prefs.log(app, "pominięto: stałe powiadomienie"); return; }
         Bundle ex = n.extras;
+        boolean summary = (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
+        // podsumowanie grupy ("3 nowe wiadomości") pomijamy, chyba że zawiera rozmowę
+        if (summary && ex.getParcelableArray(Notification.EXTRA_MESSAGES) == null) {
+            prefs.log(app, "pominięto: podsumowanie grupy");
+            return;
+        }
+
         String title = str(ex.getCharSequence(Notification.EXTRA_TITLE));
         String text = str(ex.getCharSequence(Notification.EXTRA_BIG_TEXT));
         if (text.isEmpty()) text = str(ex.getCharSequence(Notification.EXTRA_TEXT));
@@ -68,18 +94,22 @@ public class NotifService extends NotificationListenerService {
                 time = last.getLong("time", 0);
             }
         }
-        if (text.isEmpty() && title.isEmpty()) return;
+        if (text.isEmpty() && title.isEmpty()) { prefs.log(app, "pominięto: puste"); return; }
 
         long now = System.currentTimeMillis();
-        if (!dedupe.fresh(pkg + "|" + title + "|" + text, now)) return;
+        if (!dedupe.fresh(pkg + "|" + title + "|" + text, now)) { prefs.log(app, "pominięto: powtórka"); return; }
+        if (prefs.device().isEmpty()) { prefs.log(app, "nie wysłano: nie wybrano zegarka"); return; }
         long ts = time > 0 ? time : sbn.getPostTime();
-        String app = label(pkg);
         String json = Payload.build(Payload.id(pkg, title, text, ts), pkg, app, title, text, ts);
         if (Sender.send(this, prefs.device(), Payload.withPrev(json, prefs.recent()))) {
             prefs.pushRecent(json);
-            String hhmm = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(now));
-            prefs.setLastSent(hhmm + "  " + app + " – " + title);
+            prefs.setLastSent(hhmm(now) + "  " + app + " – " + title);
+            prefs.log(app, "wysłano na zegarek");
         }
+    }
+
+    static String hhmm(long t) {
+        return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(t));
     }
 
     private String label(String pkg) {

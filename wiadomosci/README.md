@@ -43,6 +43,10 @@ Dwie aplikacje, które razem pokazują na zegarku wiadomości z komunikatorów (
 4. Gadgetbridge → Ustawienia → Powiadomienia → lista aplikacji: komunikatory nie mogą być zablokowane.
 5. Wyłącz oszczędzanie baterii dla Gadgetbridge. Na telefonach Xiaomi włącz też „Autostart”.
 
+**Wiadomość testowa dochodzi, a wiadomości z komunikatora nie.** Test omija odczyt powiadomień: aplikacja wysyła go bezpośrednio. Problem jest więc w odczycie powiadomień na telefonie. Od wersji 1.2 aplikacja na telefonie ma:
+- **„Odbiór powiadomień: działa od …”**: jeśli tego nie ma, Android nie uruchomił odczytu. Wtedy „Napraw odbiór powiadomień” albo wyłącz i włącz dostęp do powiadomień dla Wiadomości.
+- **Dziennik** (krok 6): każde powiadomienie z komunikatora i co się z nim stało (wysłano / pominięto i dlaczego), bez treści. Pusty dziennik po wiadomości z Discorda oznacza, że powiadomienie w ogóle nie dotarło do aplikacji. Najczęściej Discord nie wysyła powiadomień na telefon, gdy jesteś aktywny na komputerze.
+
 **Wiadomości w aplikacji na zegarku przychodzą raz tak, raz nie.** Gadgetbridge najpierw uruchamia aplikację na zegarku, czeka na sygnał „uruchomiona” i dopiero wtedy wysyła tekst. Gdy zegarek tego sygnału nie odeśle, wiadomość czeka w kolejce do następnego uruchomienia. Od wersji 1.1:
 - każda wiadomość z telefonu niesie też **2 poprzednie**, więc zgubiona dojdzie z następną (zegarek pomija powtórki);
 - zegarek zapisuje wiadomość od razu przy odbiorze i zawsze pokazuje najnowszą;

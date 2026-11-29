@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
     private static final int REQ_BT = 1;
     private Prefs prefs;
     private LinearLayout root;
-    private TextView accessStatus, deviceStatus, lastSent;
+    private TextView accessStatus, deviceStatus, lastSent, listenerStatus, logView;
     private EditText deviceEdit;
 
     @Override
@@ -65,8 +65,10 @@ public class MainActivity extends Activity {
 
         header("1. Dostęp do powiadomień");
         accessStatus = text("", true);
+        listenerStatus = text("", false);
         button("Włącz dostęp do powiadomień", v ->
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        button("Napraw odbiór powiadomień", v -> rebind());
         text("Jeśli „Wiadomości” są na liście wyszarzone (Android 13+): Ustawienia → Aplikacje → Wiadomości → menu ⋮ → „Zezwól na ustawienia z ograniczeniami”, potem spróbuj jeszcze raz.", false);
 
         header("2. Zegarek");
@@ -113,6 +115,26 @@ public class MainActivity extends Activity {
         root.addView(sw);
         button("Wyślij wiadomość testową", v -> test());
         lastSent = text("", false);
+
+        header("6. Dziennik");
+        text("Ostatnie powiadomienia z komunikatorów i co się z nimi stało (bez treści). "
+                + "Wiadomość testowa tu nie trafia, bo nie przechodzi przez odczyt powiadomień.", false);
+        button("Odśwież dziennik", v -> refresh());
+        button("Wyczyść dziennik", v -> { prefs.clearLog(); refresh(); });
+        logView = text("", false);
+        logView.setTypeface(Typeface.MONOSPACE);
+        logView.setTextSize(13);
+    }
+
+    private void rebind() {
+        try {
+            android.service.notification.NotificationListenerService.requestRebind(
+                    new ComponentName(this, NotifService.class));
+            Toast.makeText(this, "Poproszono system o ponowne podłączenie. Jeśli dalej nie działa: wyłącz i włącz dostęp do powiadomień dla Wiadomości.", Toast.LENGTH_LONG).show();
+        } catch (Throwable t) {
+            Toast.makeText(this, "Wyłącz i włącz dostęp do powiadomień dla Wiadomości.", Toast.LENGTH_LONG).show();
+        }
+        startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     }
 
     private void refresh() {
@@ -123,6 +145,10 @@ public class MainActivity extends Activity {
         deviceStatus.setText(dev.isEmpty() ? "✘ Nie wybrano zegarka" : "✔ Zegarek: " + dev);
         deviceStatus.setTextColor(dev.isEmpty() ? Color.rgb(200, 40, 40) : Color.rgb(30, 140, 60));
         if (deviceEdit != null && !dev.equals(deviceEdit.getText().toString())) deviceEdit.setText(dev);
+        String ls = prefs.listener();
+        listenerStatus.setText("Odbiór powiadomień: " + (ls.isEmpty() ? "jeszcze się nie uruchomił" : ls));
+        String log = prefs.logText();
+        logView.setText(log.isEmpty() ? "(pusto – żadne powiadomienie z komunikatora jeszcze nie dotarło do aplikacji)" : log);
         String last = prefs.lastSent();
         lastSent.setText(last.isEmpty() ? "Jeszcze nic nie wysłano." : "Ostatnio wysłano: " + last);
     }
