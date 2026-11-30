@@ -17,3 +17,4 @@ Jedno repozytorium, wiele aplikacji. **Każda aplikacja ma własny folder w gł�
 |---|---|---|---|
 | [`keycopier/`](keycopier/) | Key Copier: odczyt kodu klucza z ekranu telefonu (jak Flipper Zero) | Android (Java) | [`keycopier/KeyCopier.apk`](keycopier/KeyCopier.apk) |
 | [`zdalnapomoc/`](zdalnapomoc/) | Zdalna Pomoc: jawne zdalne sterowanie telefonem przez ntfy.sh (jak TeamViewer QuickSupport) | Android (Java) | [`zdalnapomoc/ZdalnaPomoc.apk`](zdalnapomoc/ZdalnaPomoc.apk) |
+| [`autoklik/`](autoklik/) | AutoKlik: nagrywanie kliknięć i przewinięć na pływającym panelu i odtwarzanie ich w pętli | Android (Java) | [`autoklik/AutoKlik.apk`](autoklik/AutoKlik.apk) |

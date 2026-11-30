@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AutoKlik</string>
+    <string name="acc_desc">AutoKlik nagrywa Twoje dotknięcia i przewinięcia (tylko gdy sam włączysz nagrywanie na pływającym panelu) i potrafi je odtwarzać w pętli. Nic nie jest wysyłane poza telefon.</string>
+</resources>
