@@ -5,10 +5,22 @@ Jeśli dwie osoby mają moda i są na tym samym serwerze, **same się znajdują 
 
 ## Instalacja
 
+### Najprościej: paczka Adrenaline + Gadacz
+
+[`Adrenaline+Gadacz.mrpack`](Adrenaline+Gadacz.mrpack) to paczka wydajnościowa [Adrenaline](https://modrinth.com/modpack/adrenaline)
+(Sodium, Lithium, FerriteCore i inne, licencja MIT) z dołożonym Gadaczem. Zawiera już Fabric API.
+
+- **Modrinth App**: *Dodaj instancję → Z pliku* → wybierz `Adrenaline+Gadacz.mrpack`.
+- **Prism Launcher**: *Dodaj instancję → Importuj* → wybierz ten plik.
+
+Masz już Adrenaline? Wrzuć tylko `Gadacz.jar` do folderu `mods` tej instancji.
+
+### Ręcznie
+
 1. Zainstaluj [Fabric Loader](https://fabricmc.net/use/) dla Minecrafta **26.3**.
 2. Wrzuć do folderu `mods`:
    - [`Gadacz.jar`](Gadacz.jar) (ten mod),
-   - [Fabric API](https://modrinth.com/mod/fabric-api) dla 26.3.
+   - [Fabric API](https://modrinth.com/mod/fabric-api) dla 26.3 (0.161 lub nowsze; Fabric Loader 0.19.5 lub nowszy).
 3. Uruchom grę. Na macOS przy pierwszym starcie zezwól na dostęp do mikrofonu.
 
 ## Sterowanie

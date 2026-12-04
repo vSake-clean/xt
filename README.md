@@ -17,4 +17,4 @@ Jedno repozytorium, wiele aplikacji. **Każda aplikacja ma własny folder w gł�
 |---|---|---|---|
 | [`keycopier/`](keycopier/) | Key Copier: odczyt kodu klucza z ekranu telefonu (jak Flipper Zero) | Android (Java) | [`keycopier/KeyCopier.apk`](keycopier/KeyCopier.apk) |
 | [`zdalnapomoc/`](zdalnapomoc/) | Zdalna Pomoc: jawne zdalne sterowanie telefonem przez ntfy.sh (jak TeamViewer QuickSupport) | Android (Java) | [`zdalnapomoc/ZdalnaPomoc.apk`](zdalnapomoc/ZdalnaPomoc.apk) |
-| [`gadacz/`](gadacz/) | Gadacz: czat głosowy do Minecrafta, tylko po stronie gracza (głos przestrzenny, push-to-talk, grupy, rozmowy prywatne) | Mod Minecraft Fabric 26.3 (Java) | [`gadacz/Gadacz.jar`](gadacz/Gadacz.jar) |
+| [`gadacz/`](gadacz/) | Gadacz: czat głosowy do Minecrafta, tylko po stronie gracza (głos przestrzenny, push-to-talk, grupy, rozmowy prywatne) | Mod Minecraft Fabric 26.3 (Java) | [`gadacz/Gadacz.jar`](gadacz/Gadacz.jar), z Adrenaline: [`gadacz/Adrenaline+Gadacz.mrpack`](gadacz/Adrenaline+Gadacz.mrpack) |

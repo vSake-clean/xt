@@ -5,7 +5,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -669,11 +668,11 @@ public final class GadaczScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		boolean typing = getFocused() instanceof EditBox;
-		if (!typing && KeyMappingHelper.isActiveAndMatches(mod().keyMenu(), event)) {
+		if (!typing && mod().keyMenu().matches(event)) {
 			onClose();
 			return true;
 		}
-		if (!typing && KeyMappingHelper.isActiveAndMatches(mod().keyPlayers(), event)) {
+		if (!typing && mod().keyPlayers().matches(event)) {
 			if (tab == Tab.PLAYERS) onClose();
 			else switchTab(Tab.PLAYERS);
 			return true;

@@ -106,11 +106,23 @@ class MqttTest {
 			await("połączenie", sub::isConnected);
 			b.close();
 			await("rozłączenie zauważone", () -> !sub.isConnected());
-			try (FakeBroker b2 = new FakeBroker(port); Mqtt pub = new Mqtt("127.0.0.1", port, false, (t, p) -> {}).start()) {
+			try (FakeBroker b2 = rebind(port); Mqtt pub = new Mqtt("127.0.0.1", port, false, (t, p) -> {}).start()) {
 				await("ponowne połączenie", 20_000, () -> sub.isConnected() && pub.isConnected());
 				Thread.sleep(200);
 				pub.publish("po-restarcie", new byte[] {42});
 				await("wiadomość po restarcie (subskrypcja odnowiona)", () -> got.size() == 1);
+			}
+		}
+	}
+
+	/** Ten sam port może być na chwilę zajęty (np. klient łączący się ponownie trafi sam na siebie) – próbujemy kilka razy. */
+	private static FakeBroker rebind(int port) throws Exception {
+		for (int i = 0; ; i++) {
+			try {
+				return new FakeBroker(port);
+			} catch (java.net.BindException e) {
+				if (i > 100) throw e;
+				Thread.sleep(50);
 			}
 		}
 	}
