@@ -19,7 +19,13 @@ public final class FakeBroker implements AutoCloseable {
 	public final AtomicInteger published = new AtomicInteger();
 
 	public FakeBroker() throws IOException {
-		server = new ServerSocket(0);
+		this(0);
+	}
+
+	public FakeBroker(int port) throws IOException {
+		server = new ServerSocket();
+		server.setReuseAddress(true);
+		server.bind(new java.net.InetSocketAddress("127.0.0.1", port));
 		Thread t = new Thread(this::acceptLoop, "fake-broker");
 		t.setDaemon(true);
 		t.start();

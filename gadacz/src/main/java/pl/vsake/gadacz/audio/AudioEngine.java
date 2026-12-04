@@ -326,7 +326,7 @@ public final class AudioEngine implements AutoCloseable {
 	}
 
 	/** Miękkie obcinanie, żeby kilka głosów naraz nie trzeszczało. */
-	private static int soft(float x) {
+	static int soft(float x) {
 		float t = 24_000f;
 		float a = Math.abs(x);
 		if (a > t) {

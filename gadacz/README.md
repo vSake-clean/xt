@@ -19,9 +19,10 @@ Jeśli dwie osoby mają moda i są na tym samym serwerze, **same się znajdują 
 | **G** (przytrzymaj) | krzyczysz: zasięg 64 bloki |
 | **kucanie** + V | szepczesz: zasięg 8 bloków |
 | **M** | wycisz / włącz mikrofon |
-| **B** | menu Gadacza |
+| **B** | menu Gadacza (zakładki: Mówienie, Głośność, Grupa, Gracze, Urządzenia) |
+| **N** | menu od razu na liście graczy |
 
-Klawisze zmienisz w *Opcje → Sterowanie → Gadacz*.
+Klawisze zmienisz w *Opcje → Sterowanie → Gadacz*. Menu otworzysz też przyciskiem **Gadacz** w menu pauzy (Esc).
 
 ## Funkcje
 
@@ -31,7 +32,11 @@ Klawisze zmienisz w *Opcje → Sterowanie → Gadacz*.
 - **Grupy** z hasłem. Członkowie słyszą się z każdej odległości, inni ich nie słyszą.
 - **Rozmowy prywatne 1 na 1** z zaproszeniem `[Odbierz] / [Odrzuć]`.
 - **Nie przeszkadzać**: nikt do Ciebie nie zadzwoni.
-- **Wyciszanie wybranego gracza** i **suwak głośności** dla każdego osobno (menu → *Gracze…*).
+- **Wyciszanie wybranego gracza** i **suwak głośności** dla każdego osobno (menu → *Gracze*, klawisz N).
+  Najedź na nick: widać, czy konto jest potwierdzone (✔/✖) i jak idzie połączenie.
+- **Grupę założysz i rozmowę zaczniesz z menu** (zakładka *Grupa*), bez wpisywania komend.
+- **Wskaźnik na ekranie**: czy mówisz, wyciszenie, grupa, rozmowa, kto teraz mówi (z twarzą gracza).
+  W zakładce *Głośność* wyłączysz go albo przeniesiesz do innego rogu.
 - **Osobne głośności**: ogólna, zbliżeniowa, grupa, rozmowa prywatna. Do tego wzmocnienie mikrofonu.
 - **Bramka szumów** z podglądem poziomu mikrofonu (cisza i szum klawiatury nie są wysyłane).
 - **Test mikrofonu**: słyszysz siebie tak, jak słyszą Cię inni (najlepiej w słuchawkach).
@@ -65,7 +70,7 @@ Grupa to nazwa plus hasło: kto wpisze to samo, jest w tej samej grupie.
 
 Kodek głosu to **Opus** w czystej Javie (Concentus), wbudowany w jar. Działa tak samo na Windows, macOS i Linux.
 
-Stan połączenia z każdym graczem widać w menu → *Gracze…*: „bezpośrednio” albo „przez przekaźnik”.
+Stan połączenia z każdym graczem widać w menu → *Gracze*: „bezpośrednio” albo „przez przekaźnik”.
 
 ## Ograniczenia
 
@@ -80,7 +85,8 @@ Wymaga JDK 25.
 
 ```
 ./gradlew build      # gotowy jar: build/libs/gadacz-1.0.0.jar
-./gradlew test       # testy (połączenie, przekaźnik, grupy, rozmowy, szyfrowanie, kodek)
+./gradlew test       # 251 testów: sieć, przekaźnik, grupy, rozmowy, szyfrowanie, kodek, bufor, ustawienia
+./gradlew runClientGameTest   # test w prawdziwej grze: klawisze, menu, układ okien w 4 rozdzielczościach, HUD
 ```
 
 ## Ustawienia

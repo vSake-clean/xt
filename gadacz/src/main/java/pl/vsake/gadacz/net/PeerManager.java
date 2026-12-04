@@ -288,6 +288,8 @@ public final class PeerManager implements AutoCloseable {
 	}
 
 	private void bufferUnknown(long sess, byte[] frame) {
+		// ograniczenie: obcy mogą wysyłać śmieci na nasz temat – nie dajemy zapchać pamięci
+		if (!pendingSealed.containsKey(sess) && pendingSealed.size() >= 64) return;
 		List<byte[]> list = pendingSealed.computeIfAbsent(sess, k -> Collections.synchronizedList(new ArrayList<>()));
 		pendingSealedTime.putIfAbsent(sess, System.currentTimeMillis());
 		if (list.size() < 32) list.add(frame);

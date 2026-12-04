@@ -19,11 +19,16 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -38,7 +43,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import pl.vsake.gadacz.audio.AudioEngine;
 import pl.vsake.gadacz.gui.Hud;
-import pl.vsake.gadacz.gui.SettingsScreen;
+import pl.vsake.gadacz.gui.GadaczScreen;
 import pl.vsake.gadacz.net.Peer;
 import pl.vsake.gadacz.net.PeerManager;
 
@@ -56,6 +61,7 @@ public final class GadaczClient implements ClientModInitializer, Voice.Game {
 	private KeyMapping keyTalk;
 	private KeyMapping keyShout;
 	private KeyMapping keyMenu;
+	private KeyMapping keyPlayers;
 	private KeyMapping keyMute;
 
 	// Migawki stanu świata dla wątków sieci i dźwięku
@@ -79,6 +85,7 @@ public final class GadaczClient implements ClientModInitializer, Voice.Game {
 		keyTalk = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.gadacz.talk", InputConstants.KEY_V, cat));
 		keyShout = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.gadacz.shout", InputConstants.KEY_G, cat));
 		keyMenu = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.gadacz.menu", InputConstants.KEY_B, cat));
+		keyPlayers = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.gadacz.players", InputConstants.KEY_N, cat));
 		keyMute = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.gadacz.mute", InputConstants.KEY_M, cat));
 
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> startSession(mc, handler));
@@ -87,6 +94,15 @@ public final class GadaczClient implements ClientModInitializer, Voice.Game {
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> registerCommands(dispatcher));
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "hud"), new Hud(this));
+		// przycisk "Gadacz" w menu pauzy (Esc)
+		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			if (screen instanceof PauseScreen) {
+				Screens.getWidgets(screen).add(Button.builder(Component.literal("Gadacz"), b -> mc.gui.setScreen(new GadaczScreen(screen)))
+						.bounds(4, h - 24, 70, 20)
+						.tooltip(Tooltip.create(Component.literal("Czat głosowy: ustawienia, grupa, gracze (klawisz B)")))
+						.build());
+			}
+		});
 	}
 
 	public Config config() {
@@ -95,6 +111,14 @@ public final class GadaczClient implements ClientModInitializer, Voice.Game {
 
 	public Voice voice() {
 		return voice;
+	}
+
+	public KeyMapping keyMenu() {
+		return keyMenu;
+	}
+
+	public KeyMapping keyPlayers() {
+		return keyPlayers;
 	}
 
 	public boolean isTalkKeyDown() {
@@ -151,7 +175,10 @@ public final class GadaczClient implements ClientModInitializer, Voice.Game {
 
 	private void tick(Minecraft mc) {
 		while (keyMenu.consumeClick()) {
-			if (mc.gui.screen() == null) mc.gui.setScreen(new SettingsScreen(null));
+			if (mc.gui.screen() == null) mc.gui.setScreen(new GadaczScreen(null));
+		}
+		while (keyPlayers.consumeClick()) {
+			if (mc.gui.screen() == null) mc.gui.setScreen(new GadaczScreen(null, GadaczScreen.Tab.PLAYERS));
 		}
 		while (keyMute.consumeClick()) {
 			config.micMuted = !config.micMuted;
@@ -168,7 +195,7 @@ public final class GadaczClient implements ClientModInitializer, Voice.Game {
 		if (config.micMuted || config.deafened || mc.player.isDeadOrDying()) want = false;
 		audio.transmitWanted = want;
 		voice.micFlags = shout ? Voice.FLAG_SHOUT : (mc.player.isShiftKeyDown() ? Voice.FLAG_WHISPER : 0);
-		if (audio.loopback && !(mc.gui.screen() instanceof SettingsScreen)) audio.loopback = false;
+		if (audio.loopback && !(mc.gui.screen() instanceof GadaczScreen)) audio.loopback = false;
 	}
 
 	private void updateSnapshot(Minecraft mc) {
@@ -301,7 +328,7 @@ public final class GadaczClient implements ClientModInitializer, Voice.Game {
 				.executes(c -> status())
 				.then(ClientCommands.literal("menu").executes(c -> {
 					Minecraft mc = Minecraft.getInstance();
-					mc.execute(() -> mc.gui.setScreen(new SettingsScreen(null)));
+					mc.execute(() -> mc.gui.setScreen(new GadaczScreen(null)));
 					return 1;
 				}))
 				.then(ClientCommands.literal("grupa")

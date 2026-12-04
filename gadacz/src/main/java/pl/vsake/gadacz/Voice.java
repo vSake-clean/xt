@@ -73,6 +73,12 @@ public final class Voice implements PeerManager.Host, AudioEngine.Sink, AudioEng
 	private PeerManager net;
 	private AudioEngine audio;
 
+	/** Zegar (podmieniany w testach). */
+	java.util.function.LongSupplier clock = System::currentTimeMillis;
+	/** Przez tyle ms od startu rozmowy nie wierzymy starym pakietom stanu, które mogły dojść wolniejszą drogą. */
+	static final long CALL_GRACE_MS = 5_000;
+	private volatile long callStartedAt;
+
 	// Ustawiane z wątku gry co tick
 	public volatile byte micFlags;
 
@@ -307,9 +313,16 @@ public final class Voice implements PeerManager.Host, AudioEngine.Sink, AudioEng
 				g = new byte[8];
 				b.get(g);
 				int len = b.getShort() & 0xFFFF;
-				byte[] s = new byte[Math.min(len, b.remaining())];
-				b.get(s);
-				name = new String(s, StandardCharsets.UTF_8);
+				if (len > b.remaining()) return;
+				byte[] s = new byte[len + 2];
+				s[0] = (byte) (len >> 8);
+				s[1] = (byte) len;
+				b.get(s, 2, len);
+				try {
+					name = new java.io.DataInputStream(new java.io.ByteArrayInputStream(s)).readUTF();
+				} catch (IOException e) {
+					return;
+				}
 			}
 			boolean dnd = b.get() != 0;
 			UUID call = b.get() != 0 ? new UUID(b.getLong(), b.getLong()) : null;
@@ -328,8 +341,8 @@ public final class Voice implements PeerManager.Host, AudioEngine.Sink, AudioEng
 			game.message(p.name + " opuścił grupę.");
 			game.sound(Sound.LEAVE);
 		}
-		if (p.uuid.equals(callPartner) && !game.selfId().equals(p.callPartner)) {
-			// druga strona już nie jest z nami w rozmowie
+		if (p.uuid.equals(callPartner) && !game.selfId().equals(p.callPartner) && clock.getAsLong() - callStartedAt > CALL_GRACE_MS) {
+			// druga strona już nie jest z nami w rozmowie (zgubione „rozłącz”)
 			endCall(p.name + " zakończył rozmowę.");
 		}
 	}
@@ -346,7 +359,7 @@ public final class Voice implements PeerManager.Host, AudioEngine.Sink, AudioEng
 	// ------------------------------------------------------------------ komendy gracza
 
 	public void joinGroup(String name, String password, boolean created) {
-		if (callPartner != null) endCall("Zakończono rozmowę prywatną.");
+		if (callPartner != null) hangupAndEnd("Zakończono rozmowę prywatną.");
 		groupId = groupIdFor(name, password == null ? "" : password);
 		groupName = name;
 		broadcastState();
@@ -399,7 +412,7 @@ public final class Voice implements PeerManager.Host, AudioEngine.Sink, AudioEng
 			return;
 		}
 		outgoingInvite = p.uuid;
-		outgoingInviteAt = System.currentTimeMillis();
+		outgoingInviteAt = clock.getAsLong();
 		net.send(p, P_CALL_INVITE, new byte[0], true);
 		game.message("Dzwonię do " + p.name + "…");
 		game.sound(Sound.RING);
@@ -413,6 +426,7 @@ public final class Voice implements PeerManager.Host, AudioEngine.Sink, AudioEng
 			return;
 		}
 		incomingInvite = null;
+		callStartedAt = clock.getAsLong();
 		callPartner = p.uuid;
 		net.send(p, P_CALL_ACCEPT, new byte[0], true);
 		broadcastState();
@@ -435,17 +449,27 @@ public final class Voice implements PeerManager.Host, AudioEngine.Sink, AudioEng
 	public void hangup() {
 		UUID partner = callPartner;
 		if (partner == null) {
-			if (outgoingInvite != null) {
+			UUID out = outgoingInvite;
+			if (out != null) {
 				outgoingInvite = null;
+				Peer callee = net.peer(out);
+				// druga osoba ma przestać dzwonić u siebie
+				if (callee != null) net.send(callee, P_CALL_HANGUP, new byte[0], true);
 				game.message("Anulowano dzwonienie.");
 			} else {
 				game.message("Nie jesteś w rozmowie.");
 			}
 			return;
 		}
-		Peer p = net.peer(partner);
+		hangupAndEnd("Rozmowa zakończona.");
+	}
+
+	/** Kończy rozmowę i mówi o tym drugiej stronie. */
+	private void hangupAndEnd(String msg) {
+		UUID partner = callPartner;
+		Peer p = partner == null || net == null ? null : net.peer(partner);
 		if (p != null) net.send(p, P_CALL_HANGUP, new byte[0], true);
-		endCall("Rozmowa zakończona.");
+		endCall(msg);
 	}
 
 	private void endCall(String msg) {
@@ -481,14 +505,19 @@ public final class Voice implements PeerManager.Host, AudioEngine.Sink, AudioEng
 			return;
 		}
 		incomingInvite = p.uuid;
-		incomingInviteAt = System.currentTimeMillis();
+		incomingInviteAt = clock.getAsLong();
 		game.inviteMessage(p.name);
 		game.sound(Sound.RING);
 	}
 
 	private void onAccept(Peer p) {
-		if (!p.uuid.equals(outgoingInvite)) return;
+		if (!p.uuid.equals(outgoingInvite)) {
+			// już nie dzwonimy (anulowane albo wygasło) – niech druga strona nie wisi w pół-rozmowie
+			if (!p.uuid.equals(callPartner)) net.send(p, P_CALL_HANGUP, new byte[0], true);
+			return;
+		}
 		outgoingInvite = null;
+		callStartedAt = clock.getAsLong();
 		callPartner = p.uuid;
 		broadcastState();
 		game.message(p.name + " odebrał. Rozmowa prywatna – słyszycie tylko siebie.");
@@ -513,13 +542,19 @@ public final class Voice implements PeerManager.Host, AudioEngine.Sink, AudioEng
 
 	/** Wołane co tick z wątku gry: wygasanie zaproszeń. */
 	public void tick() {
-		long now = System.currentTimeMillis();
+		long now = clock.getAsLong();
 		if (outgoingInvite != null && now - outgoingInviteAt > 30_000) {
 			outgoingInvite = null;
 			game.message("Nikt nie odebrał.");
 		}
 		if (incomingInvite != null && now - incomingInviteAt > 30_000) {
 			incomingInvite = null;
+		}
+		UUID partner = callPartner;
+		if (partner != null && now - callStartedAt > CALL_GRACE_MS && net != null) {
+			// siatka bezpieczeństwa: druga strona od dawna twierdzi, że z nami nie rozmawia
+			Peer p = net.peer(partner);
+			if (p != null && !game.selfId().equals(p.callPartner)) endCall(p.name + " zakończył rozmowę.");
 		}
 	}
 

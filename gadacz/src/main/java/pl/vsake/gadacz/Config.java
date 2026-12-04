@@ -32,6 +32,13 @@ public final class Config {
 	public String micDevice = "";
 	public String speakerDevice = "";
 
+	/** Wskaźnik na ekranie (HUD). */
+	public boolean hudEnabled = true;
+	/** Róg HUD: 0 = lewy górny, 1 = prawy górny, 2 = lewy dolny, 3 = prawy dolny. */
+	public int hudCorner = 0;
+	/** Pokazuj na HUD, kto teraz mówi. */
+	public boolean hudShowSpeakers = true;
+
 	public float whisperRange = 8f;
 	public float normalRange = 32f;
 	public float shoutRange = 64f;
@@ -70,9 +77,25 @@ public final class Config {
 		if (c.stunServers == null) c.stunServers = new Config().stunServers;
 		if (c.micDevice == null) c.micDevice = "";
 		if (c.speakerDevice == null) c.speakerDevice = "";
+		c.hudCorner = Math.floorMod(c.hudCorner, 4);
+		c.masterVolume = clamp(c.masterVolume, 0, 2, 1);
+		c.proximityVolume = clamp(c.proximityVolume, 0, 2, 1);
+		c.groupVolume = clamp(c.groupVolume, 0, 2, 1);
+		c.privateVolume = clamp(c.privateVolume, 0, 2, 1);
+		c.micGain = clamp(c.micGain, 0, 4, 1);
+		c.noiseGateDb = clamp(c.noiseGateDb, -100, 0, -50);
+		c.playerVolume.replaceAll((k, v) -> v == null ? 1f : clamp(v, 0, 2, 1));
+		c.mutedPlayers.values().removeIf(v -> v == null);
+		if (!(c.whisperRange > 0)) c.whisperRange = 8f;
+		if (!(c.normalRange > 0)) c.normalRange = 32f;
+		if (!(c.shoutRange > 0)) c.shoutRange = 64f;
 		c.file = file;
 		c.save();
 		return c;
+	}
+
+	private static float clamp(float v, float lo, float hi, float def) {
+		return Float.isNaN(v) ? def : Math.max(lo, Math.min(hi, v));
 	}
 
 	public void save() {

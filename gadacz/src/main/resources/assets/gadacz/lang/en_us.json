@@ -3,5 +3,6 @@
 	"key.gadacz.talk": "Push to talk",
 	"key.gadacz.shout": "Shout (talk louder)",
 	"key.gadacz.menu": "Voice chat menu",
-	"key.gadacz.mute": "Mute microphone"
+	"key.gadacz.mute": "Mute microphone",
+	"key.gadacz.players": "Voice chat: players"
 }
