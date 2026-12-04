@@ -1,0 +1,20 @@
+{
+	"schemaVersion": 1,
+	"id": "gadacz",
+	"version": "${version}",
+	"name": "Gadacz",
+	"description": "Czat głosowy tylko po stronie gracza: głos przestrzenny, push-to-talk, grupy, rozmowy prywatne. Serwer nic nie musi mieć.",
+	"authors": ["vSake"],
+	"license": "MIT",
+	"icon": "assets/gadacz/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["pl.vsake.gadacz.GadaczClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

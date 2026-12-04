@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "gadacz-gametest",
+	"version": "1.0.0",
+	"name": "Gadacz – test w grze",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["pl.vsake.gadacz.gametest.GadaczClientGameTest"]
+	},
+	"depends": { "gadacz": "*" }
+}
