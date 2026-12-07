@@ -10,8 +10,12 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.content.res.Configuration;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.webkit.CookieManager;
 import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
@@ -25,6 +29,7 @@ import android.webkit.WebViewClient;
 import android.webkit.RenderProcessGoneDetail;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -63,6 +68,7 @@ public class MainActivity extends Activity {
     private ProgressBar progress;
     private View errorView;
     private View customView;
+    private ImageView fab;
     private WebChromeClient.CustomViewCallback customCallback;
     private ValueCallback<Uri[]> fileCallback;
 
@@ -89,6 +95,7 @@ public class MainActivity extends Activity {
         progress.setVisibility(View.GONE);
         root.addView(progress, new FrameLayout.LayoutParams(-1, dp(3), Gravity.TOP));
         setContentView(root);
+        setupFab();
 
         setupWebView();
         installBridge();
@@ -139,7 +146,7 @@ public class MainActivity extends Activity {
                     String data = message.getData();
                     if (data == null) return;
                     if (data.equals("settings")) {
-                        startActivity(new Intent(this, SettingsActivity.class));
+                        openPremium();
                     } else if (data.startsWith("ads:")) {
                         try {
                             Prefs.addBlocked(this, Long.parseLong(data.substring(4)));
@@ -182,6 +189,8 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        fab.setVisibility(Prefs.showFab(this) && customView == null ? View.VISIBLE : View.GONE);
+        root.post(this::placeFab);
         boolean changed = installScript();
         if (Prefs.takeReload(this)) {
             web.clearHistory();
@@ -347,6 +356,7 @@ public class MainActivity extends Activity {
             view.setBackgroundColor(Color.BLACK);
             root.addView(view, new FrameLayout.LayoutParams(-1, -1));
             web.setVisibility(View.GONE);
+            fab.setVisibility(View.GONE);
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
         }
 
@@ -366,6 +376,7 @@ public class MainActivity extends Activity {
         root.removeView(customView);
         customView = null;
         web.setVisibility(View.VISIBLE);
+        if (Prefs.showFab(this)) fab.setVisibility(View.VISIBLE);
         if (customCallback != null) customCallback.onCustomViewHidden();
         customCallback = null;
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
@@ -440,6 +451,100 @@ public class MainActivity extends Activity {
 
     private void hideError() {
         if (errorView != null) errorView.setVisibility(View.GONE);
+    }
+
+    // ---------------------------------------------------------------- przycisk Premium
+
+    private void openPremium() {
+        startActivity(new Intent(this, SettingsActivity.class));
+    }
+
+    /** Okrągły przycisk z koroną nad TikTokiem: dotknij = menu Premium, przeciągnij = przesuń. */
+    private void setupFab() {
+        fab = new ImageView(this);
+        fab.setImageResource(R.drawable.ic_crown);
+        int pad = dp(11);
+        fab.setPadding(pad, pad, pad, pad);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF7C3AFF, 0xFFD633FF});
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setStroke(dp(1), 0x66FFFFFF);
+        fab.setBackground(bg);
+        fab.setAlpha(FAB_ALPHA);
+        fab.setElevation(dp(6));
+        fab.setContentDescription(Prefs.MENU_LABEL);
+        fab.setOnClickListener(v -> openPremium());
+        fab.setOnTouchListener(new FabTouch());
+        root.addView(fab, new FrameLayout.LayoutParams(dp(46), dp(46)));
+        fab.setVisibility(Prefs.showFab(this) ? View.VISIBLE : View.GONE);
+        root.post(this::placeFab);
+    }
+
+    private static final float FAB_ALPHA = 0.85f;
+
+    /** Ustawia przycisk przy zapisanej krawędzi i wysokości. */
+    private void placeFab() {
+        if (fab == null || root.getWidth() == 0) return;
+        int margin = dp(8);
+        int maxX = root.getWidth() - fab.getWidth() - margin;
+        int maxY = root.getHeight() - fab.getHeight() - margin;
+        fab.setX(Prefs.fabSide(this) == 0 ? margin : Math.max(margin, maxX));
+        fab.setY(clamp(Prefs.fabY(this) * root.getHeight(), margin, Math.max(margin, maxY)));
+    }
+
+    private static float clamp(float v, float lo, float hi) {
+        return Math.max(lo, Math.min(hi, v));
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        root.post(this::placeFab);
+    }
+
+    private class FabTouch implements View.OnTouchListener {
+        private float downX, downY, startX, startY;
+        private boolean dragging;
+        private final int slop = ViewConfiguration.get(MainActivity.this).getScaledTouchSlop();
+
+        @Override
+        public boolean onTouch(View v, MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getRawX();
+                    downY = e.getRawY();
+                    startX = v.getX();
+                    startY = v.getY();
+                    dragging = false;
+                    v.setAlpha(1f);
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+                    if (!dragging && Math.hypot(dx, dy) > slop) dragging = true;
+                    if (dragging) {
+                        v.setX(clamp(startX + dx, 0, root.getWidth() - v.getWidth()));
+                        v.setY(clamp(startY + dy, 0, root.getHeight() - v.getHeight()));
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    v.setAlpha(FAB_ALPHA);
+                    if (dragging) {
+                        // Przyklej do bliższej krawędzi i zapamiętaj miejsce.
+                        int side = v.getX() + v.getWidth() / 2f < root.getWidth() / 2f ? 0 : 1;
+                        Prefs.setFabPos(MainActivity.this, side, v.getY() / Math.max(1, root.getHeight()));
+                        placeFab();
+                    } else {
+                        v.performClick();
+                    }
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    v.setAlpha(FAB_ALPHA);
+                    if (dragging) placeFab();
+                    return true;
+                default:
+                    return false;
+            }
+        }
     }
 
     private int dp(float v) {

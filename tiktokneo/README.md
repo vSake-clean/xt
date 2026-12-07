@@ -26,11 +26,14 @@ Oficjalnego TikToka nie trzeba odinstalowywać, bo to osobna aplikacja.
   oznaczone jako reklama, zanim strona je dostanie**. Reklam nie ma więc w feedzie i nie da
   się na nie przewinąć. Zapasowo chowa też film z etykietą „Sponsorowane”, gdyby taki się
   prześlizgnął.
-- **Dodatkowe menu ustawień:** ☰ (lewy górny róg) → **Ustawienia Neo**. To samo menu
-  otworzysz, przytrzymując ikonę aplikacji → **Ustawienia**.
-  - Blokuj reklamy (domyślnie włączone) i licznik ukrytych reklam
-  - Ukrywaj zachęty „Otwórz aplikację” (domyślnie włączone)
-  - Odśwież TikToka, Wyloguj i wyczyść dane
+- **Menu TikTok Premium**, które otworzysz na trzy sposoby:
+  - **fioletowy przycisk z koroną** na ekranie TikToka (przeciągnij go palcem, żeby przesunąć),
+  - ☰ (lewy górny róg) → **TikTok Premium**,
+  - przytrzymaj ikonę aplikacji → **Premium**.
+
+  W menu: blokowanie reklam (domyślnie włączone) z licznikiem ukrytych reklam, ukrywanie
+  zachęt „Otwórz aplikację”, włączanie i wyłączanie przycisku z koroną, odświeżenie
+  TikToka oraz wylogowanie z wyczyszczeniem danych.
 - Linki do filmów TikToka z innych aplikacji można otwierać w TikTok Neo.
 - Linki spoza TikToka otwierają się w przeglądarce, a przyciski „otwórz w aplikacji
   TikTok” nie wyrzucają z TikTok Neo.
@@ -68,9 +71,9 @@ cp app/build/outputs/apk/debug/app-debug.apk TikTokNeo.apk
 
 | Plik | Co robi |
 |---|---|
-| `app/src/main/assets/neo.js` | filtr reklam, wpis „Ustawienia Neo” w menu ☰, ukrywanie zachęt do aplikacji |
-| `MainActivity.java` | WebView z TikTokiem, nawigacja, wysyłanie i pobieranie plików, wstrzykiwanie skryptu |
-| `SettingsActivity.java` | dodatkowe menu ustawień |
+| `app/src/main/assets/neo.js` | filtr reklam, wpis „TikTok Premium” w menu ☰, ukrywanie zachęt do aplikacji |
+| `MainActivity.java` | WebView z TikTokiem, przycisk Premium z koroną, nawigacja, wysyłanie i pobieranie plików, wstrzykiwanie skryptu |
+| `SettingsActivity.java` | menu TikTok Premium |
 | `Prefs.java` | zapis ustawień i licznika, budowa skryptu z konfiguracją |
 | `ikona.png` | ikona aplikacji (1024×1024) |
 | [`hushfeed/`](hushfeed/) | inna droga: łatanie oryginalnego TikToka łatkami HushFeed, które robisz sam na swoim pliku |

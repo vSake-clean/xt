@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TikTok Neo</string>
-    <string name="settings_short">Ustawienia</string>
-    <string name="settings_long">Ustawienia TikTok Neo</string>
+    <string name="settings_short">Premium</string>
+    <string name="settings_long">TikTok Premium</string>
 </resources>

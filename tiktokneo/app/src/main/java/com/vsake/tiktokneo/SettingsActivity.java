@@ -4,8 +4,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.WebStorage;
@@ -17,7 +19,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** Dodatkowe menu ustawień TikTok Neo. */
+/** Menu TikTok Premium: dodatkowe ustawienia TikTok Neo. */
 public class SettingsActivity extends Activity {
     private static final int PINK = 0xFFFE2C55;
     private static final int GREY = 0xFF8A8B91;
@@ -34,9 +36,19 @@ public class SettingsActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(20), dp(20), dp(20), dp(32));
 
-        TextView title = text(Prefs.MENU_LABEL, 22, Color.WHITE);
+        TextView title = text(Prefs.MENU_LABEL, 26, Color.WHITE);
         title.setTypeface(Typeface.DEFAULT_BOLD);
+        Drawable crown = getDrawable(R.drawable.ic_premium);
+        if (crown != null) {
+            crown.setBounds(0, 0, dp(36), dp(36));
+            title.setCompoundDrawables(crown, null, null, null);
+            title.setCompoundDrawablePadding(dp(12));
+        }
+        title.setGravity(Gravity.CENTER_VERTICAL);
         col.addView(title);
+        TextView sub = text("Twoje dodatkowe funkcje TikToka", 14, GREY);
+        sub.setPadding(0, dp(4), 0, 0);
+        col.addView(sub);
 
         // --- Reklamy
         col.addView(section("Reklamy"));
@@ -58,6 +70,11 @@ public class SettingsActivity extends Activity {
         col.addView(toggle("Ukrywaj zachęty „Otwórz aplikację”",
                 "Chowa przyciski i okienka namawiające do pobrania oficjalnej aplikacji.",
                 Prefs.hidePrompts(this), (b, on) -> Prefs.setHidePrompts(this, on)));
+        col.addView(toggle("Przycisk Premium na ekranie",
+                "Okrągły przycisk z koroną nad TikTokiem otwiera to menu. Przeciągnij go palcem, "
+                        + "żeby przesunąć. Menu Premium jest też w ☰ → TikTok Premium oraz po "
+                        + "przytrzymaniu ikony aplikacji.",
+                Prefs.showFab(this), (b, on) -> Prefs.setShowFab(this, on)));
 
         // --- Konto
         col.addView(section("Konto"));
