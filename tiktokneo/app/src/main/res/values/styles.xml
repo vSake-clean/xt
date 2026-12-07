@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="neo_bg">#000000</color>
+    <style name="Neo" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/neo_bg</item>
+        <item name="android:colorBackground">@color/neo_bg</item>
+        <item name="android:statusBarColor">@color/neo_bg</item>
+        <item name="android:navigationBarColor">@color/neo_bg</item>
+        <item name="android:colorAccent">#FE2C55</item>
+    </style>
+</resources>

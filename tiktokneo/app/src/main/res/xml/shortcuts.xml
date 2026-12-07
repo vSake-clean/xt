@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="settings"
+        android:enabled="true"
+        android:icon="@drawable/ic_settings"
+        android:shortcutShortLabel="@string/settings_short"
+        android:shortcutLongLabel="@string/settings_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.vsake.tiktokneo"
+            android:targetClass="com.vsake.tiktokneo.SettingsActivity" />
+    </shortcut>
+</shortcuts>

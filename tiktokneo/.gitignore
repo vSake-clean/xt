@@ -1,4 +1,8 @@
-work/
-*.apk
-*.apkm
+.gradle/
+build/
+app/build/
+local.properties
+hushfeed/work/
+hushfeed/*.apk
+hushfeed/*.apkm
 *.keystore

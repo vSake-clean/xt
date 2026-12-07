@@ -18,7 +18,7 @@ OUT="$HERE/TikTok-Neo.apk"
 
 # Nazwa pod ikoną i obrazek ikony. Pusta wartość = bez zmiany (np. APP_NAME= ./build.sh ...).
 APP_NAME="${APP_NAME-TikTok Neo}"
-ICON="${ICON-$HERE/neo/icon.png}"
+ICON="${ICON-$HERE/icon.png}"
 
 HUSHFEED_REPO="SysAdminDoc/HushFeed"
 MORPHE_REPO="MorpheApp/morphe-desktop"
@@ -52,7 +52,7 @@ Zmienne środowiskowe:
   HUSHFEED_TAG, MORPHE_TAG    przypięcie wersji (domyślnie: najnowsze wydanie)
   PATCHES_MPP, MORPHE_JAR     własne, już pobrane pliki (pomija pobieranie)
   APP_NAME                    nazwa pod ikoną (domyślnie "TikTok Neo"; pusta = bez zmiany)
-  ICON                        kwadratowy PNG 432-1024 px (domyślnie neo/icon.png; pusta = bez zmiany)
+  ICON                        kwadratowy PNG 432-1024 px (domyślnie icon.png; pusta = bez zmiany)
   JAVA                        ścieżka do Javy 21+
 EOF
 }
