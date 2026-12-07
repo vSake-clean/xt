@@ -1,11 +1,15 @@
-# TikTok Mod: prawdziwy TikTok bez reklam
+# TikTok Neo: prawdziwy TikTok bez reklam
 
-To **prawdziwa aplikacja TikTok** na Androida: oryginalny plik od TikToka, do którego
-dokładane są łatki (patche) z otwartego projektu **[HushFeed](https://github.com/SysAdminDoc/HushFeed)**
-(GPL-3.0). Robi to patcher **[Morphe](https://github.com/MorpheApp/morphe-desktop)**,
-następca ReVanced. Nie jest to strona w przeglądarce ani nakładka. Wygląd i działanie
-są takie jak w TikToku, bo to jest TikTok.
+<img src="neo/icon.png" width="96" align="right" alt="ikona TikTok Neo">
 
+**TikTok Neo** to **prawdziwa aplikacja TikTok** na Androida: oryginalny plik od TikToka,
+do którego dokładane są łatki (patche) z otwartego projektu
+**[HushFeed](https://github.com/SysAdminDoc/HushFeed)** (GPL-3.0). Robi to patcher
+**[Morphe](https://github.com/MorpheApp/morphe-desktop)**, następca ReVanced.
+Nie jest to strona w przeglądarce ani nakładka. Działa jak TikTok, bo to jest TikTok.
+
+- **Nazwa i ikona:** pod ikoną widać **„TikTok Neo”**, a ikona to fioletowa nutka
+  z [`neo/icon.png`](neo/icon.png). Wewnątrz aplikacji nadal jest napis „TikTok”.
 - **Konto:** logujesz się normalnie (e-mail, telefon albo Google). Polubienia,
   obserwowani, wiadomości i historia są na Twoim koncie TikTok, więc wszystko jest
   zsynchronizowane jak w oficjalnej aplikacji.
@@ -16,8 +20,8 @@ są takie jak w TikToku, bo to jest TikTok.
   Dodatkowo usuwana jest reklama na starcie aplikacji („Skip the splash ad”) i
   reklamy w komentarzach („Hide comment popup ads”).
 
-Domyślnie `build.sh` dokłada **tylko** łatki od reklam i menu ustawień (plus poprawkę
-logowania przez Google). Reszta TikToka zostaje bez zmian.
+Domyślnie `build.sh` dokłada **tylko** łatki od reklam, menu ustawień, nazwy i ikony
+(plus poprawkę logowania przez Google). Reszta TikToka zostaje bez zmian.
 
 ## Instalacja A: tylko telefon (najprościej)
 
@@ -25,27 +29,31 @@ logowania przez Google). Reszta TikToka zostaje bez zmian.
 2. Dodaj źródło łatek HushFeed: otwórz na telefonie
    <https://morphe.software/add-source?github=SysAdminDoc%2Fhushfeed>
    albo w Managerze: **Sources → + →** wklej `https://github.com/SysAdminDoc/hushfeed`.
-3. Sprawdź w Managerze albo w [README HushFeed](https://github.com/SysAdminDoc/HushFeed),
+3. Pobierz na telefon ikonę [`neo/icon.png`](neo/icon.png) (np. do folderu Pobrane).
+4. Sprawdź w Managerze albo w [README HushFeed](https://github.com/SysAdminDoc/HushFeed),
    którą wersję TikToka obsługują łatki (stan na 7.12.2026: **48.1.3**). Pobierz
    **oryginalny** TikTok w tej wersji z APKMirror, najlepiej jako **BUNDLE (.apkm)**.
-4. W Managerze: Ustawienia → Patcher → zostaw włączone „Use embedded VM”.
-5. Wybierz TikTok, wskaż pobrany plik i łataj:
-   - tryb **Simple** (domyślny zestaw HushFeed; większość opcji i tak startuje wyłączona), albo
-   - tryb **Expert** i zaznacz tylko: `Settings`, `Feed filter`, `Skip the splash ad`,
-     `Hide comment popup ads`, `Fix Google login`.
-6. **Odinstaluj oficjalnego TikToka** (ma inny podpis, nie da się zainstalować na nim).
+5. W Managerze: Ustawienia → Patcher → zostaw włączone „Use embedded VM”.
+6. Wybierz TikTok, wskaż pobrany plik, przełącz na tryb **Expert** i zaznacz:
+   - `Settings`, `Feed filter`, `Skip the splash ad`, `Hide comment popup ads`, `Fix Google login`
+   - `Change app name` → **App name:** `TikTok Neo`
+   - `Custom launcher icon` → **Icon picture:** wskaż pobrany `icon.png`,
+     **Icon style:** `Black background`
+7. **Odinstaluj oficjalnego TikToka** (ma inny podpis, nie da się zainstalować na nim).
    Konto zostaje na serwerach TikToka. Zainstaluj spatchowany plik i zaloguj się.
-7. **Nie resetuj klucza podpisu w Managerze**, bo aktualizacje muszą mieć ten sam podpis.
+8. **Nie resetuj klucza podpisu w Managerze**, bo aktualizacje muszą mieć ten sam podpis.
+
+Jeśli ikona się nie zmieni, a łatałeś plik `.apkm`, powtórz z wersją `.apk`.
 
 ## Instalacja B: komputer z Linuksem (`build.sh`)
 
 Wymagania: Java 21+ (`sudo apt install openjdk-21-jre`), `curl`, opcjonalnie `adb`.
 
 ```bash
-cd tiktokmod
+cd tiktokneo
 ./build.sh --sprawdz                   # pobiera Morphe + łatki HushFeed i pokazuje wymaganą wersję TikToka
-# pobierz oryginalny TikTok w tej wersji (APKMirror), np. do ~/Pobrane/tiktok.apk
-./build.sh ~/Pobrane/tiktok.apk        # → tiktokmod/TikTok-mod.apk
+# pobierz oryginalny TikTok w tej wersji jako zwykłe .apk (APKMirror), np. do ~/Pobrane/tiktok.apk
+./build.sh ~/Pobrane/tiktok.apk        # → tiktokneo/TikTok-Neo.apk
 ./build.sh --instaluj ~/Pobrane/tiktok.apk   # to samo + instalacja przez USB (adb)
 ```
 
@@ -55,6 +63,8 @@ Opcje:
 |---|---|
 | `--pelny` | pełny domyślny zestaw łatek HushFeed zamiast samego blokowania reklam |
 | `--instaluj` | instalacja przez `adb install -r` |
+| `APP_NAME="..."` | inna nazwa pod ikoną (domyślnie `TikTok Neo`; pusta = bez zmiany) |
+| `ICON=/sciezka.png` | inna ikona, kwadratowy PNG 432–1024 px (pusta = oryginalna nutka TikToka) |
 | `HUSHFEED_TAG=v0.87.0` | przypięcie wersji łatek (domyślnie najnowsza) |
 | `MORPHE_TAG=...` | przypięcie wersji patchera |
 | `PATCHES_MPP=...`, `MORPHE_JAR=...` | użycie już pobranych plików (bez internetu) |
@@ -64,15 +74,23 @@ Co robi skrypt:
 1. Pobiera z oficjalnych wydań na GitHubie `morphe-desktop-*-all.jar` i `patches-*.mpp`
    (HushFeed) i sprawdza sumę SHA-256 łatek, jeśli wydanie ją publikuje.
 2. Sprawdza, czy w paczce są łatki `Settings` i `Feed filter`. Opcjonalne
-   (`Skip the splash ad`, `Hide comment popup ads`, `Fix Google login`, `Skip passkey sign-in`)
-   dokłada tylko wtedy, gdy są w paczce.
-3. Przy pierwszym uruchomieniu tworzy **Twój własny klucz podpisu** w
-   `~/.config/tiktokmod/`. **Zachowaj ten folder**, bo każda kolejna wersja musi być
+   (`Skip the splash ad`, `Hide comment popup ads`, `Fix Google login`, `Skip passkey sign-in`,
+   `Change app name`, `Custom launcher icon`) dokłada tylko wtedy, gdy są w paczce.
+3. Nazwa: `Change app name` z opcją `appName=TikTok Neo`. Ikona: `Custom launcher icon`
+   z `iconPicture=neo/icon.png` na czarnym tle.
+4. Przy pierwszym uruchomieniu tworzy **Twój własny klucz podpisu** w
+   `~/.config/tiktokneo/`. **Zachowaj ten folder**, bo każda kolejna wersja musi być
    podpisana tym samym kluczem, inaczej aktualizacja wymaga odinstalowania.
-4. Łata TikToka w trybie `--exclusive` (tylko wybrane łatki) i zapisuje `TikTok-mod.apk`.
+5. Łata TikToka w trybie `--exclusive` (tylko wybrane łatki) i zapisuje `TikTok-Neo.apk`.
 
-Plik `.apkm` też jest przyjmowany. HushFeed zaleca na komputerze zwykły `.apk`, bo przy
-łączeniu bundla psują się 3 łatki od wyglądu, których i tak tu nie używamy.
+Na komputerze użyj zwykłego `.apk`. Plik `.apkm` też jest przyjmowany, ale wtedy
+HushFeed nie potrafi podmienić ikony (skrypt ją pomija i ostrzega).
+
+## Ikona
+
+[`neo/icon.png`](neo/icon.png) to dostarczony obrazek przeskalowany do 1024×1024 px.
+Nutka zajmuje środek, bo ekran główny przycina ikony do swojego kształtu (koło,
+zaokrąglony kwadrat) i pokazuje tylko środkowe 2/3 obrazka.
 
 ## Aktualizacje
 
@@ -90,7 +108,7 @@ bo to oficjalna wersja z reklamami i innym podpisem.
 - **Nie instaluj gotowych, cudzych „TikTok mod APK”.** Łatasz zawsze swój oryginalny plik.
 - W repo **nie ma gotowego APK**. Zawiera on kod TikToka, którego nie wolno nam rozpowszechniać,
   i jest podpisany Twoim prywatnym kluczem. Dlatego paczkę buduje się lokalnie: `build.sh`
-  albo Morphe Manager. `TikTok-mod.apk`, `work/` i klucze są w `.gitignore`.
+  albo Morphe Manager. `TikTok-Neo.apk`, `work/` i klucze są w `.gitignore`.
 
 ## Podobne projekty (przegląd z 7.12.2026)
 

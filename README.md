@@ -17,4 +17,4 @@ Jedno repozytorium, wiele aplikacji. **Każda aplikacja ma własny folder w gł�
 |---|---|---|---|
 | [`keycopier/`](keycopier/) | Key Copier: odczyt kodu klucza z ekranu telefonu (jak Flipper Zero) | Android (Java) | [`keycopier/KeyCopier.apk`](keycopier/KeyCopier.apk) |
 | [`zdalnapomoc/`](zdalnapomoc/) | Zdalna Pomoc: jawne zdalne sterowanie telefonem przez ntfy.sh (jak TeamViewer QuickSupport) | Android (Java) | [`zdalnapomoc/ZdalnaPomoc.apk`](zdalnapomoc/ZdalnaPomoc.apk) |
-| [`tiktokmod/`](tiktokmod/) | TikTok Mod: prawdziwa aplikacja TikTok bez reklam + menu „Hushfeed settings” w Ustawieniach (łatki HushFeed / Morphe) | Android (łatanie oryginalnego APK, Bash) | budowana lokalnie: [`tiktokmod/build.sh`](tiktokmod/build.sh) (APK TikToka nie trafia do repo) |
+| [`tiktokneo/`](tiktokneo/) | TikTok Neo: prawdziwa aplikacja TikTok bez reklam, z menu „Hushfeed settings” w Ustawieniach, własną nazwą i ikoną (łatki HushFeed / Morphe) | Android (łatanie oryginalnego APK, Bash) | budowana lokalnie: [`tiktokneo/build.sh`](tiktokneo/build.sh) (APK TikToka nie trafia do repo) |

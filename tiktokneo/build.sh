@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# TikTok Mod: buduje zmodyfikowaną aplikację TikTok (bez reklam + dodatkowe
-# menu w Ustawieniach) z TWOJEGO oryginalnego pliku TikToka.
+# TikTok Neo: buduje zmodyfikowaną aplikację TikTok (bez reklam, dodatkowe
+# menu w Ustawieniach, własna nazwa i ikona) z TWOJEGO oryginalnego pliku TikToka.
 #
 # Łatki: HushFeed (https://github.com/SysAdminDoc/HushFeed, GPL-3.0)
 # Patcher: Morphe Desktop (https://github.com/MorpheApp/morphe-desktop, GPL-3.0)
@@ -10,11 +10,15 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK="$HERE/work"
-KEYDIR="${XDG_CONFIG_HOME:-$HOME/.config}/tiktokmod"
-KEYSTORE="$KEYDIR/tiktokmod.keystore"
+KEYDIR="${XDG_CONFIG_HOME:-$HOME/.config}/tiktokneo"
+KEYSTORE="$KEYDIR/tiktokneo.keystore"
 KEYPASS_FILE="$KEYDIR/keystore.pass"
-KEY_ALIAS="tiktokmod"
-OUT="$HERE/TikTok-mod.apk"
+KEY_ALIAS="tiktokneo"
+OUT="$HERE/TikTok-Neo.apk"
+
+# Nazwa pod ikoną i obrazek ikony. Pusta wartość = bez zmiany (np. APP_NAME= ./build.sh ...).
+APP_NAME="${APP_NAME-TikTok Neo}"
+ICON="${ICON-$HERE/neo/icon.png}"
 
 HUSHFEED_REPO="SysAdminDoc/HushFeed"
 MORPHE_REPO="MorpheApp/morphe-desktop"
@@ -37,7 +41,7 @@ usage() {
   cat <<EOF
 Użycie:
   ./build.sh --sprawdz               pobiera narzędzia i pokazuje, którą wersję TikToka pobrać
-  ./build.sh [opcje] <tiktok.apk>    buduje TikTok-mod.apk (przyjmuje też .apkm)
+  ./build.sh [opcje] <tiktok.apk>    buduje TikTok-Neo.apk (przyjmuje też .apkm)
 
 Opcje:
   --pelny      wszystkie domyślne łatki HushFeed (zamiast samego blokowania reklam)
@@ -47,6 +51,8 @@ Opcje:
 Zmienne środowiskowe:
   HUSHFEED_TAG, MORPHE_TAG    przypięcie wersji (domyślnie: najnowsze wydanie)
   PATCHES_MPP, MORPHE_JAR     własne, już pobrane pliki (pomija pobieranie)
+  APP_NAME                    nazwa pod ikoną (domyślnie "TikTok Neo"; pusta = bez zmiany)
+  ICON                        kwadratowy PNG 432-1024 px (domyślnie neo/icon.png; pusta = bez zmiany)
   JAVA                        ścieżka do Javy 21+
 EOF
 }
@@ -154,6 +160,34 @@ show_versions() {
   fi
 }
 
+# Dokłada łatki "Change app name" i "Custom launcher icon" z opcjami.
+# Korzysta z tablicy args i zmiennej list (lista łatek) z main().
+add_branding() {
+  local apk="$1"
+  [[ -n "${list+x}" ]] || list="$(morphe_list list-patches)"
+  if [[ -n "$APP_NAME" ]]; then
+    if [[ -z "$list" ]] || patch_exists "Change app name" "$list"; then
+      args+=(-e "Change app name" "-OappName=$APP_NAME")
+      info "Nazwa pod ikoną: $APP_NAME"
+    else
+      echo "    (pomijam zmianę nazwy: brak łatki 'Change app name' w tej wersji łatek)"
+    fi
+  fi
+  if [[ -n "$ICON" ]]; then
+    [[ -f "$ICON" ]] || die "nie ma pliku ikony: $ICON"
+    [[ "$(head -c 4 "$ICON" | tail -c 3)" == PNG ]] || die "ikona musi być plikiem PNG: $ICON"
+    if [[ "$apk" == *.apkm ]]; then
+      red "UWAGA: z plikiem .apkm łatka ikony na komputerze nie działa (HushFeed). Pomijam ikonę."
+      red "       Żeby mieć ikonę, użyj zwykłego .apk tej samej wersji TikToka."
+    elif [[ -z "$list" ]] || patch_exists "Custom launcher icon" "$list"; then
+      args+=(-e "Custom launcher icon" "-OiconStyle=black" "-OiconBackground=#000000" "-OiconPicture=$ICON")
+      info "Ikona: $ICON"
+    else
+      echo "    (pomijam ikonę: brak łatki 'Custom launcher icon' w tej wersji łatek)"
+    fi
+  fi
+}
+
 ensure_keystore() {
   mkdir -p "$KEYDIR"
   chmod 700 "$KEYDIR"
@@ -165,7 +199,7 @@ ensure_keystore() {
     info "Tworzę Twój klucz podpisu: $KEYSTORE"
     keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$KEYSTORE" \
       -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 36500 \
-      -dname "CN=tiktokmod" \
+      -dname "CN=tiktokneo" \
       -storepass "$(cat "$KEYPASS_FILE")" -keypass "$(cat "$KEYPASS_FILE")" >/dev/null
     chmod 600 "$KEYSTORE"
     green "Klucz utworzony. Zachowaj folder $KEYDIR: bez tego samego klucza aktualizacja wymaga odinstalowania."
@@ -244,6 +278,7 @@ main() {
   else
     info "Tryb: pełny (domyślny zestaw HushFeed)"
   fi
+  add_branding "$apk"
 
   ensure_keystore
   local pass
