@@ -1,0 +1,30 @@
+# logoswap – podmiana obracającego się logo w filmie
+
+Film `input.mp4` (576×1024, 30 kl./s, 10 s): dwie dłonie wskazują na obracające się w 3D logo
+(płaska bryła obracana wokół osi pionowej) na czarnym tle. Skrypt usuwa oryginalne logo
+i wstawia w to samo miejsce nowe, obracające się dokładnie w tym samym tempie (kąt wyliczany
+z każdej klatki oryginału), z grubością i lustrzanym tyłem.
+
+## Użycie
+
+```bash
+python3 swap_logo.py NOWE_LOGO.png input.mp4 output.mp4
+# opcjonalnie wymuszenie jednego koloru logo:
+python3 swap_logo.py NOWE_LOGO.png input.mp4 output.mp4 --color #D97757
+```
+
+- Logo najlepiej PNG z przezroczystym tłem. Jednolite tło (np. białe) jest usuwane automatycznie.
+- Wymagania: `python3`, `numpy`, `Pillow`, `ffmpeg`.
+- Dźwięk z oryginału jest zachowany.
+
+## Pliki
+
+- `input.mp4` – oryginalny film.
+- `swap_logo.py` – skrypt podmiany.
+- `test_logo.png`, `test_output.mp4` – test mechaniki na zastępczym logo.
+
+## Stan / następne kroki
+
+- [x] Pomiar pozycji, rozmiaru (80×80 px, środek ~286,514) i obrotu oryginału (pół obrotu ≈ 74 klatki).
+- [x] Renderer bryły 3D + test na zastępczym logo.
+- [ ] Wstawić docelowe logo od użytkownika i wyrenderować `output.mp4`.
