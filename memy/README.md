@@ -14,3 +14,11 @@ Nowy mem to jedna linijka w liście `memy` w `generuj.py`: `(nazwa_pliku, tekst_
 ## Gotowe memy
 
 `kot_lodowka.png`, `kot_klasa.png`, `kot_niekoty.png`, `kot_klawiatura.png`, `kot_chipsy.png`
+
+## Czysty kot i GIF z machającym ogonem
+
+```bash
+python3 animuj.py kot_oryginal.jpg
+```
+
+Daje `kot.png` (oryginalny kot bez interfejsu telefonu) i `kot.gif` (16 klatek, kot macha ogonem w pętli).
