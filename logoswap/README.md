@@ -34,3 +34,15 @@ python3 swap_logo.py NOWE_LOGO.png input.mp4 output.mp4 --color #D97757
 - [x] Renderer bryły 3D + test na zastępczym logo.
 - [x] Naprawione przycięcia: kąt brany był z szerokości logo (zamarzał na ~10 klatek przy ustawieniu na wprost, potem skok). Teraz płynna interpolacja między momentami „na krawędzi”.
 - [x] Wycięta ośmiorniczka z ikony (`logo_source.png` → `octopus.png`, tło usunięte, oczy zachowane) i wyrenderowany `output.mp4`.
+
+## Instalacja na KDE Plasma 6 jedną komendą
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/vsake-clean/xt/claude/nice-darwin-sy3n8i/logoswap/install-kde.sh)
+```
+
+`install-kde.sh`: instaluje wtyczkę Smart Video Wallpaper Reborn + kodeki (pacman/AUR, dnf, zypper, apt, albo ze źródeł),
+pobiera tapetę (1366x768 albo 1920x1080, wykrywane przez `kscreen-doctor`), robi kopię
+`~/.config/plasma-org.kde.plasma.desktop-appletsrc`, ustawia tapetę przez `evaluateScript` (qdbus)
+i porządkuje ikony (sortMode=1 nazwa, arrangement=1 kolumny, alignment=0 lewo, locked=true).
+Opcje: `TAPETA=1920x1080`, `IKONY=0`.
