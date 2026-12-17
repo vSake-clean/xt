@@ -17,4 +17,4 @@ Jedno repozytorium, wiele aplikacji. **Każda aplikacja ma własny folder w gł�
 |---|---|---|---|
 | [`keycopier/`](keycopier/) | Key Copier: odczyt kodu klucza z ekranu telefonu (jak Flipper Zero) | Android (Java) | [`keycopier/KeyCopier.apk`](keycopier/KeyCopier.apk) |
 | [`zdalnapomoc/`](zdalnapomoc/) | Zdalna Pomoc: jawne zdalne sterowanie telefonem przez ntfy.sh (jak TeamViewer QuickSupport) | Android (Java) | [`zdalnapomoc/ZdalnaPomoc.apk`](zdalnapomoc/ZdalnaPomoc.apk) |
-| [`logoswap/`](logoswap/) | Logo Swap: podmiana obracającego się logo 3D w filmie na własne | Python + ffmpeg | `logoswap/output.mp4` (po wstawieniu logo) |
+| [`logoswap/`](logoswap/) | Logo Swap: podmiana obracającego się logo 3D w filmie na własne | Python + ffmpeg | [`logoswap/output.mp4`](logoswap/output.mp4) |

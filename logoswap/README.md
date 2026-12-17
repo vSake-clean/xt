@@ -22,9 +22,11 @@ python3 swap_logo.py NOWE_LOGO.png input.mp4 output.mp4 --color #D97757
 - `input.mp4` – oryginalny film.
 - `swap_logo.py` – skrypt podmiany.
 - `test_logo.png`, `test_output.mp4` – test mechaniki na zastępczym logo.
+- `logo_source.png` – ikona od użytkownika; `octopus.png` – wycięta ośmiorniczka (8× NEAREST).
+- `output.mp4` – gotowy film z ośmiorniczką.
 
 ## Stan / następne kroki
 
 - [x] Pomiar pozycji, rozmiaru (80×80 px, środek ~286,514) i obrotu oryginału (pół obrotu ≈ 74 klatki).
 - [x] Renderer bryły 3D + test na zastępczym logo.
-- [ ] Wstawić docelowe logo od użytkownika i wyrenderować `output.mp4`.
+- [x] Wycięta ośmiorniczka z ikony (`logo_source.png` → `octopus.png`, tło usunięte, oczy zachowane) i wyrenderowany `output.mp4`.
