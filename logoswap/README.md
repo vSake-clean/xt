@@ -24,6 +24,7 @@ python3 swap_logo.py NOWE_LOGO.png input.mp4 output.mp4 --color #D97757
 - `test_logo.png`, `test_output.mp4` – test mechaniki na zastępczym logo.
 - `logo_source.png` – ikona od użytkownika; `octopus.png` – wycięta ośmiorniczka (8× NEAREST).
 - `output.mp4` – gotowy film z ośmiorniczką.
+- `tapeta_1920x1080.mp4` – wersja pozioma na tapetę (wycięty pas 576×324 wokół środka, powiększony do 1920×1080, bez dźwięku).
 
 ## Stan / następne kroki
 
