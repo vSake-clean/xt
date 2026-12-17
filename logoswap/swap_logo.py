@@ -160,7 +160,8 @@ def render_logo(logo4, theta):
     """
     S = 4
     c, s = np.cos(theta), np.sin(theta)
-    canvas = Image.new("RGBA", (int((SIZE + DEPTH) * S * 1.5), int(SIZE * S * 1.4)))
+    cw = int((SIZE + DEPTH) * S * 1.5) // 8 * 8      # wielokrotność 8 -> wyrównanie do siatki
+    canvas = Image.new("RGBA", (cw, int(SIZE * S * 1.4) // 8 * 8))
     ox, oy = canvas.width / 2, canvas.height / 2
     fw = max(2, int(round(logo4.width * abs(c))))
     face = squeeze(logo4, fw)
