@@ -22,3 +22,11 @@ python3 animuj.py kot_oryginal.jpg
 ```
 
 Daje `kot.png` (oryginalny kot bez interfejsu telefonu) i `kot.gif` (16 klatek, kot macha ogonem w pętli).
+
+## Film MP4: machanie ogonem od lewa do prawa
+
+```bash
+python3 film.py kot_oryginal.jpg kot_ogon.mp4
+```
+
+`kot_ogon.mp4`: 1320×950, 30 kl./s, H.264, około 11 s. Ogon jest narysowany od nowa i macha pełnym zakresem: od pionu (w lewo, nad głowę) do leżenia płasko w prawo. Ruch jest jak u bicza, czyli końcówka zostaje lekko w tyle. Cykl ma 1,4 s i kończy się dokładnie tam, gdzie zaczyna, więc film zapętla się bez szwu. Za kolcami kota ogon się chowa. Wymaga ffmpeg z libx264.
