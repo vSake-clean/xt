@@ -29,4 +29,5 @@ python3 swap_logo.py NOWE_LOGO.png input.mp4 output.mp4 --color #D97757
 
 - [x] Pomiar pozycji, rozmiaru (80×80 px, środek ~286,514) i obrotu oryginału (pół obrotu ≈ 74 klatki).
 - [x] Renderer bryły 3D + test na zastępczym logo.
+- [x] Naprawione przycięcia: kąt brany był z szerokości logo (zamarzał na ~10 klatek przy ustawieniu na wprost, potem skok). Teraz płynna interpolacja między momentami „na krawędzi”.
 - [x] Wycięta ośmiorniczka z ikony (`logo_source.png` → `octopus.png`, tło usunięte, oczy zachowane) i wyrenderowany `output.mp4`.

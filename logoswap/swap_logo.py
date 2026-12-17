@@ -9,7 +9,7 @@ zostanie usunięte automatycznie na podstawie koloru narożnika.
 
 Jak to działa:
 1. Dla każdej klatki mierzy szerokość oryginalnego (pomarańczowego) logo.
-2. Z szerokości i momentów "na krawędzi" wylicza kąt obrotu.
+2. Z momentów "na krawędzi" (minimum szerokości) wylicza płynny kąt obrotu.
 3. Zamalowuje oryginał na czarno (tło filmu jest idealnie czarne).
 4. Rysuje nowe logo jako bryłę: przednia ściana ściśnięta o cos(kąt),
    boczna grubość przesunięta o sin(kąt), tył lustrzany.
@@ -90,15 +90,10 @@ def angles_from_widths(w):
                    knots_y[0] + (np.arange(n) - knots_x[0]) * np.pi / period, lin)
     lin = np.where(np.arange(n) > knots_x[-1],
                    knots_y[-1] + (np.arange(n) - knots_x[-1]) * np.pi / period, lin)
-    # doprecyzowanie z szerokości: SIZE*|cos| + DEPTH*|sin| = w
-    out = []
-    grid = np.linspace(0, np.pi / 2, 2001)
-    proj = SIZE * np.cos(grid) + DEPTH * np.sin(grid)
-    for t, wi in zip(lin, w):
-        base = np.round(t / np.pi) * np.pi        # najbliższe "na wprost"
-        a = grid[np.argmin(np.abs(proj - wi))]    # odchylenie od "na wprost"
-        out.append(base + a * np.sign(t - base))
-    return np.array(out)
+    # Płynny obrót: interpolacja liniowa między momentami "na krawędzi".
+    # (Kąt liczony z samej szerokości zamarzał przy ustawieniu na wprost,
+    #  bo tam szerokość prawie się nie zmienia -> widoczne przycięcia.)
+    return lin
 
 
 def load_logo(path, color=None):
