@@ -17,4 +17,4 @@ Jedno repozytorium, wiele aplikacji. **Każda aplikacja ma własny folder w gł�
 |---|---|---|---|
 | [`keycopier/`](keycopier/) | Key Copier: odczyt kodu klucza z ekranu telefonu (jak Flipper Zero) | Android (Java) | [`keycopier/KeyCopier.apk`](keycopier/KeyCopier.apk) |
 | [`zdalnapomoc/`](zdalnapomoc/) | Zdalna Pomoc: jawne zdalne sterowanie telefonem przez ntfy.sh (jak TeamViewer QuickSupport) | Android (Java) | [`zdalnapomoc/ZdalnaPomoc.apk`](zdalnapomoc/ZdalnaPomoc.apk) |
-| [`kapusta/`](kapusta/) | Kapusta kontra Kokos: gra planszowa z filmu (układanie kulek, ruchy i bicia), z komputerem lub we dwóch | Web (HTML) | [`kapusta/index.html`](kapusta/index.html) |
+| [`kapusta/`](kapusta/) | Kapusta kontra Kokos: gra planszowa z filmu (ruchy i bicia jak w warcabach), z komputerem lub we dwóch | Web (HTML) | [`kapusta/index.html`](kapusta/index.html) |
