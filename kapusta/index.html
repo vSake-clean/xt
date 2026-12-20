@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Kapusta kontra Kokos</title>
+<style>
+body{margin:0;background:#2b2b2b;color:#eee;font-family:sans-serif;text-align:center;touch-action:manipulation}
+h1{font-size:20px;margin:8px}
+#st{min-height:24px;font-size:17px;margin:4px}
+svg{width:min(92vw,60vh);background:#7d7f80;border-radius:12px;display:block;margin:auto}
+.bar{stroke:#1a1a1a;stroke-width:16;stroke-linecap:round}
+.p{cursor:pointer;stroke:#0006;stroke-width:2}
+.g{fill:#7ed321}.b{fill:#c68a4a}
+.sel{stroke:#fff;stroke-width:5}
+.hint{fill:#fff6;stroke:#fff;stroke-width:2;cursor:pointer}
+button{margin:6px;padding:8px 14px;font-size:15px;border-radius:8px;border:0}
+#cap{font-size:14px}
+</style></head><body>
+<h1>🥬 Kapusta kontra Kokos 🥥</h1>
+<div id="st"></div>
+<svg id="s" viewBox="0 0 300 420"></svg>
+<div id="cap"></div>
+<button onclick="mode=1;reset()">Gra z komputerem</button>
+<button onclick="mode=2;reset()">Dwóch graczy</button>
+<details style="max-width:420px;margin:8px auto;text-align:left;font-size:14px"><summary>Zasady</summary>
+Zielone zaczynają. Najpierw każdy układa po 4 kulki na dowolnych wolnych polach, potem ruch: przesuń kulkę na sąsiednie wolne pole wzdłuż czarnej linii.
+Bicie: przeskocz w linii prostej nad kulką przeciwnika na wolne pole za nią (bicie jest obowiązkowe).
+Wygrywa ten, kto zbije wszystkie kulki przeciwnika albo zablokuje mu ruchy.</details>
+<script>
+// siatka (kolumna,wiersz): trzon x=0, lewo -1, prawo +1
+const N=[[-1,0],[0,0],[-1,1],[0,1],[-1,2],[0,2],[1,2],[0,3],[1,3],[0,4],[1,4]];
+const EDG=[[1,3],[3,5],[5,7],[7,9],[0,1],[2,3],[4,5],[5,6],[7,8],[9,10]];
+const adj=N.map(()=>[]);EDG.forEach(([a,b])=>{adj[a].push(b);adj[b].push(a)});
+const key=(c,r)=>c+','+r, idx={};N.forEach((n,i)=>idx[key(...n)]=i);
+function jump(a,b){const[x1,y1]=N[a],[x2,y2]=N[b];return idx[key(2*x2-x1,2*y2-y1)]}
+const px=n=>150+n[0]*85+n[1]*0, py=n=>50+n[1]*85;
+let bd,turn,sel,mode=1,over,busy,hand,H=[0,4,4];
+function reset(){bd=Array(11).fill(0);[0,1,2,5,6].forEach(i=>bd[i]=1);[4,7,8,9,10].forEach(i=>bd[i]=2);
+ // zielone: L1,S1,L2,S3(5)... dostosowanie do filmu: wolne pole = S2(3)
+ bd=Array(11).fill(0);hand=H.slice();
+ turn=1;sel=null;over=false;busy=false;draw()}
+function moves(b,p,h){h=h||hand;if(h[p]>0)return b.map((v,i)=>v?null:{f:-1,t:i,c:-1}).filter(x=>x);const m=[];for(let a=0;a<11;a++)if(b[a]==p)for(const n of adj[a]){
+ if(b[n]==0)m.push({f:a,t:n,c:-1});
+ else if(b[n]==3-p){const j=jump(a,n);if(j!==undefined&&adj[n].includes(j)&&b[j]==0)m.push({f:a,t:j,c:n})}}
+ const caps=m.filter(x=>x.c>=0);return caps.length?caps:m}
+function apply(b,m,p){const o=b.slice();o[m.t]=m.f<0?p:o[m.f];if(m.f>=0)o[m.f]=0;if(m.c>=0)o[m.c]=0;return o}
+function nh(h,m,p){if(m.f>=0)return h;const o=h.slice();o[p]--;return o}
+function score(b){let s=0;b.forEach(v=>{if(v==2)s+=1;if(v==1)s-=1});return s}
+function mm(b,p,d,al,be,h){const ms=moves(b,p,h);if(!ms.length)return p==2?-99:99;h=h||hand;if(d==0)return score(b);
+ if(p==2){let v=-1e9;for(const m of ms){v=Math.max(v,mm(apply(b,m,2),1,d-1,al,be,nh(h,m,2)));al=Math.max(al,v);if(al>=be)break}return v}
+ let v=1e9;for(const m of ms){v=Math.min(v,mm(apply(b,m,1),2,d-1,al,be,nh(h,m,1)));be=Math.min(be,v);if(al>=be)break}return v}
+function ai(){const ms=moves(bd,2,hand);let best=-1e9,pick=[];
+ for(const m of ms){const v=mm(apply(bd,m,2),1,5,-1e9,1e9,nh(hand,m,2))+Math.random()*.1;if(v>best){best=v;pick=[m]}}
+ play(pick[0])}
+function play(m){if(m.f<0)hand[turn]--;bd=apply(bd,m,turn);sel=null;turn=3-turn;
+ const ms=moves(bd,turn);const cnt=p=>bd.filter(v=>v==p).length;
+ if(hand[1]==0&&hand[2]==0&&!over){const o=3-turn;if(cnt(o)==0){over=true;turn=o==1?2:1;turn=3-o}}
+ if(hand[turn]==0&&(!ms.length||!cnt(turn))){over=true}
+ draw();if(!over&&mode==1&&turn==2){busy=true;setTimeout(()=>{busy=false;ai()},600)}}
+function draw(){const s=document.getElementById('s');let h='';
+ EDG.forEach(([a,b])=>h+=`<line class="bar" x1="${px(N[a])}" y1="${py(N[a])}" x2="${px(N[b])}" y2="${py(N[b])}"/>`);
+ const ms=moves(bd,turn);
+ N.forEach((n,i)=>{if(bd[i])h+=`<circle class="p ${bd[i]==1?'g':'b'} ${sel===i?'sel':''}" cx="${px(n)}" cy="${py(n)}" r="26" onclick="clk(${i})"/>`});
+ if(hand[turn]>0)ms.forEach(m=>h+=`<circle class="hint" cx="${px(N[m.t])}" cy="${py(N[m.t])}" r="14" onclick="clk(${m.t})"/>`);
+ if(sel!==null)ms.filter(m=>m.f==sel).forEach(m=>h+=`<circle class="hint" cx="${px(N[m.t])}" cy="${py(N[m.t])}" r="14" onclick="clk(${m.t})"/>`);
+ s.innerHTML=h;
+ const z=bd.filter(v=>v==1).length,k=bd.filter(v=>v==2).length;
+ document.getElementById('cap').textContent=`🥬 ${z} (w ręce ${hand[1]}) · 🥥 ${k} (w ręce ${hand[2]})`;
+ const nm=turn==1?'🥬 Kapusta':'🥥 Kokos';
+ document.getElementById('st').textContent=over?`Koniec! Wygrywa ${turn==1?'🥥 Kokos':'🥬 Kapusta'}`:`Ruch: ${nm}`+(ms[0]&&ms[0].c>=0?' (bicie obowiązkowe)':'')}
+function clk(i){if(over||busy||(mode==1&&turn==2))return;
+ const ms=moves(bd,turn);const m=hand[turn]>0?ms.find(x=>x.t===i):ms.find(x=>x.f===sel&&x.t===i);
+ if(m){play(m);return}
+ if(bd[i]==turn&&ms.some(x=>x.f==i))sel=i;else sel=null;draw()}
+reset();
+</script></body></html>
