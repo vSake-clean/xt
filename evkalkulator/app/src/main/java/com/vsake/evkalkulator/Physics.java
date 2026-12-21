@@ -174,7 +174,9 @@ public class Physics {
             double[] cand = {15, 20, 25, 0.6 * vt, 0.8 * vt, 0.95 * vt};
             java.util.TreeSet<Integer> set = new java.util.TreeSet<>();
             for (double c : cand) if (c <= 0.95 * vt + 0.5 && c >= 5) set.add((int) Math.round(c));
-            for (int kmh : set) {
+            List<Integer> picked = new ArrayList<>();
+            for (int kmh : set) if (picked.isEmpty() || kmh - picked.get(picked.size() - 1) >= 4) picked.add(kmh);
+            for (int kmh : picked) {
                 double vv = kmh / 3.6;
                 double whkm = resist(p, r.massTotal, vv, false) * 1000 / ETA / 3600 + 0.3;
                 r.range.add(new double[]{kmh, whkm, r.whUsable / whkm});

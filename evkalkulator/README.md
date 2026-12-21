@@ -24,6 +24,22 @@ Kalkulator osiągów pojazdu elektrycznego: hulajnoga, rower, skuter/motor, goka
 
 Wyniki liczą się na żywo, a wpisane dane zapisują się w telefonie.
 
+## Wygląd
+Styl karty danych technicznych:
+- grafitowe tło i jeden kolor akcentu (bursztyn),
+- płaskie wypełnienia, kwadratowe rogi, cienkie linie zamiast kart,
+- liczby czcionką Roboto Condensed.
+
+Ekran zawiera:
+- prędkościomierz,
+- schemat pojazdu, na którym dotknięcie koła dodaje lub zdejmuje silnik,
+- szybkie wartości do wyboru pod każdym polem,
+- suwak wagi,
+- wykres z odczytem palcem,
+- pasek z wynikiem przyklejony u góry przy przewijaniu.
+
+Celowo bez gradientów, cieni, ikon, emoji, siatek kafelków i fioletu.
+
 ## Model (szacunek)
 - Moc szczytowa = V × A kontrolera (na silnik), a bez tego moc z tabliczki silnika. Ogranicza ją prąd baterii, jeśli go podasz. Sprawność napędu to 85%.
 - Opory to powietrze (CdA) i toczenie (Crr), dobrane do typu pojazdu.
