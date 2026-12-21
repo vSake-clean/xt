@@ -17,3 +17,4 @@ Jedno repozytorium, wiele aplikacji. **Każda aplikacja ma własny folder w gł�
 |---|---|---|---|
 | [`keycopier/`](keycopier/) | Key Copier: odczyt kodu klucza z ekranu telefonu (jak Flipper Zero) | Android (Java) | [`keycopier/KeyCopier.apk`](keycopier/KeyCopier.apk) |
 | [`zdalnapomoc/`](zdalnapomoc/) | Zdalna Pomoc: jawne zdalne sterowanie telefonem przez ntfy.sh (jak TeamViewer QuickSupport) | Android (Java) | [`zdalnapomoc/ZdalnaPomoc.apk`](zdalnapomoc/ZdalnaPomoc.apk) |
+| [`evkalkulator/`](evkalkulator/) | EV Kalkulator: prędkość maks., przyspieszenie, moment i zasięg hulajnogi/roweru/skutera z V, W, A i koła | Android (Java) | [`evkalkulator/EVKalkulator.apk`](evkalkulator/EVKalkulator.apk) |
