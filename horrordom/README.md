@@ -16,3 +16,8 @@ Pionowe, 1080x1920, wycięte z trailera:
 
 Ponowne złożenie (potrzebne: ffmpeg, Pillow, font VT323):
 `python3 klipy/zrob_klipy.py trailer.mp4 VT323.ttf /katalog/roboczy`
+
+## Grafika profilu
+
+- [`grafika/profilowe.png`](grafika/profilowe.png): 1080x1080, rysunek z zaparowanego lustra w świetle latarki
+- [`grafika/baner.png`](grafika/baner.png): 2560x1440 (rozmiar YouTube), dom nocą
