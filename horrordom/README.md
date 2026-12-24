@@ -1,0 +1,18 @@
+# HorrorDom
+
+Psychologiczny horror do Minecrafta (Java 26.3, Fabric). Twórca: vSake.
+
+Na razie są tu tylko materiały promocyjne. Kod moda i paczka z mapą nie są jeszcze w repozytorium.
+
+## Klipy na TikToka i Shorts
+
+Pionowe, 1080x1920, wycięte z trailera:
+
+| Plik | Długość | Scena |
+|---|---|---|
+| [`1-sms-od-brata.mp4`](klipy/1-sms-od-brata.mp4) | 16 s | kroki na górze i SMS od Kuby |
+| [`2-telefon-na-997.mp4`](klipy/2-telefon-na-997.mp4) | 24 s | rozmowa z dyżurnym |
+| [`3-nie-swiec.mp4`](klipy/3-nie-swiec.mp4) | 19 s | korytarz i szafa |
+
+Ponowne złożenie (potrzebne: ffmpeg, Pillow, font VT323):
+`python3 klipy/zrob_klipy.py trailer.mp4 VT323.ttf /katalog/roboczy`
