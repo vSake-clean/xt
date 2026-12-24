@@ -21,3 +21,4 @@ Ponowne złożenie (potrzebne: ffmpeg, Pillow, font VT323):
 
 - [`grafika/profilowe.png`](grafika/profilowe.png): 1080x1080, rysunek z zaparowanego lustra w świetle latarki
 - [`grafika/baner.png`](grafika/baner.png): 2560x1440 (rozmiar YouTube), dom nocą
+- Inne propozycje profilowego (1080x1080): [`profilowe-nie-swiec.png`](grafika/profilowe-nie-swiec.png), [`profilowe-lipowa-7.png`](grafika/profilowe-lipowa-7.png), [`profilowe-kto-tam.png`](grafika/profilowe-kto-tam.png)
