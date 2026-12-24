@@ -26,7 +26,7 @@ hak = lambda t: (t, 104, BIALY, 330, True)
 dol = lambda t: (t, 80, BIALY, 1290, True)
 KONIEC = [('HORROR DOM', 190, BIALY, 860, False),
           ('mapa do Minecrafta', 80, BIALY, 990, False),
-          ('około 40 minut, 3 zakończenia\nautor: vSake', 64, SZARY, 1110, False)]
+          ('autor: vSake', 64, SZARY, 1090, False)]
 JASNO = {0: '0.5/0.5', 1: '0.3/0.42 0.6/0.75', 2: '0.15/0.2 0.3/0.5 0.6/0.85'}
 # ujecie: start, koniec, srodek kadru x, poziom jasnosci, napis do usuniecia, [(od, do, bloki)] w czasie trailera
 TYTUL = (77.25, 79.6, 640, 0, 'karta', [(77.35, 80, KONIEC)])
